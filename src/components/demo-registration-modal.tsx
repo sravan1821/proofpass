@@ -73,7 +73,7 @@ export default function DemoRegistrationModal({ event, onClose }: DemoRegistrati
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(3, 8, 20, 0.78)",
+        background: "rgba(8, 8, 8, 0.82)",
         backdropFilter: "blur(12px)",
         WebkitBackdropFilter: "blur(12px)",
         display: "flex",
@@ -91,10 +91,10 @@ export default function DemoRegistrationModal({ event, onClose }: DemoRegistrati
           width: "min(560px, 100%)",
           maxHeight: "92vh",
           overflow: "auto",
-          borderRadius: "24px",
-          border: "1px solid rgba(255,255,255,0.08)",
-          background: "linear-gradient(180deg, rgba(14,16,32,0.98), rgba(8,10,22,0.99))",
-          boxShadow: "0 32px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04)",
+          borderRadius: "20px",
+          border: "1px solid rgba(205, 203, 202, 0.14)",
+          background: "linear-gradient(180deg, rgba(16,16,16,0.98), rgba(8,8,8,0.99))",
+          boxShadow: "0 32px 80px rgba(0,0,0,0.65), 0 0 0 1px rgba(205,203,202,0.06)",
           position: "relative",
         }}
       >
@@ -289,8 +289,8 @@ export default function DemoRegistrationModal({ event, onClose }: DemoRegistrati
               <div style={{
                 padding: "18px",
                 borderRadius: "14px",
-                background: "rgba(79,70,229,0.05)",
-                border: "1px solid rgba(79,70,229,0.1)",
+                background: "rgba(212,21,20,0.05)",
+                border: "1px solid rgba(212,21,20,0.1)",
                 marginBottom: "24px",
               }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
@@ -322,7 +322,7 @@ export default function DemoRegistrationModal({ event, onClose }: DemoRegistrati
                         padding: "14px",
                         borderRadius: "14px",
                         border: paymentMethod === m.key ? "2px solid var(--primary)" : "1px solid rgba(255,255,255,0.08)",
-                        background: paymentMethod === m.key ? "rgba(79,70,229,0.08)" : "transparent",
+                        background: paymentMethod === m.key ? "rgba(212,21,20,0.08)" : "transparent",
                         cursor: "pointer",
                         textAlign: "center",
                         transition: "all 0.2s",
@@ -370,8 +370,8 @@ export default function DemoRegistrationModal({ event, onClose }: DemoRegistrati
                       gap: "8px",
                       padding: "8px 16px",
                       borderRadius: "10px",
-                      background: "rgba(79,70,229,0.06)",
-                      border: "1px solid rgba(79,70,229,0.12)",
+                      background: "rgba(212,21,20,0.06)",
+                      border: "1px solid rgba(212,21,20,0.12)",
                     }}>
                       <span style={{ fontWeight: 600, fontSize: "0.88rem", fontFamily: "monospace" }}>{upiId}</span>
                     </div>

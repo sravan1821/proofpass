@@ -259,12 +259,12 @@ export default function ShareButton({
         minWidth: "220px",
         padding: "8px",
         borderRadius: "16px",
-        background: "rgba(12, 21, 42, 0.96)",
+        background: "rgba(12, 12, 12, 0.96)",
         backdropFilter: "blur(24px)",
         WebkitBackdropFilter: "blur(24px)",
-        border: "1px solid rgba(143, 220, 255, 0.14)",
+        border: "1px solid rgba(205, 203, 202, 0.16)",
         boxShadow:
-          "0 24px 80px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255,255,255,0.03) inset",
+          "0 24px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(205,203,202,0.04) inset",
         animation: "sharePopoverIn 0.2s ease forwards",
       }}
     >
@@ -306,7 +306,7 @@ export default function ShareButton({
         <span
           style={{
             ...shareIconWrapperStyle,
-            background: copied ? "rgba(16,185,129,0.15)" : "rgba(143,220,255,0.08)",
+            background: copied ? "rgba(16,185,129,0.15)" : "rgba(205,203,202,0.08)",
             color: copied ? "var(--success)" : "var(--primary-soft)",
           }}
         >
@@ -380,7 +380,7 @@ export default function ShareButton({
             className="share-option-btn"
             style={shareOptionStyle}
           >
-            <span style={{ ...shareIconWrapperStyle, background: "rgba(88,115,255,0.12)", color: "var(--primary)" }}>
+            <span style={{ ...shareIconWrapperStyle, background: "rgba(212,21,20,0.12)", color: "var(--primary)" }}>
               <NativeShareIcon />
             </span>
             <span>More Options…</span>
@@ -406,7 +406,7 @@ export default function ShareButton({
           gap: "6px",
           padding: variant === "icon" ? "8px" : "7px 14px",
           borderRadius: variant === "icon" ? "10px" : "999px",
-          border: "1px solid rgba(143, 220, 255, 0.12)",
+          border: "1px solid rgba(205, 203, 202, 0.16)",
           background: "rgba(255, 255, 255, 0.04)",
           color: "var(--muted-foreground)",
           cursor: "pointer",

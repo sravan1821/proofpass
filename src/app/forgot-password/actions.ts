@@ -8,14 +8,24 @@ export async function requestPasswordResetAction(formData: FormData) {
     return { error: "Email is required." };
   }
 
-  const { resetUrl, error } = await createPasswordResetToken(email);
-  if (error) {
-    return { error };
-  }
+  try {
+    const { resetUrl, error } = await createPasswordResetToken(email);
+    if (error) {
+      return { error };
+    }
 
-  return {
-    success: "If that account exists, a reset link has been generated.",
-  };
+    return {
+      success: resetUrl
+        ? `If that account exists, a reset link has been generated. Demo link: ${resetUrl}`
+        : "If that account exists, a reset link has been generated.",
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes("ENOTFOUND") || message.includes("querySrv")) {
+      return { error: "Cannot reach MongoDB host (DNS lookup failed). Please check MONGODB_URI in .env / .env.local." };
+    }
+    return { error: "Unable to process password reset right now. Please try again later." };
+  }
 }
 
 export async function resetPasswordAction(formData: FormData) {
@@ -35,15 +45,23 @@ export async function resetPasswordAction(formData: FormData) {
     return { error: "Passwords do not match." };
   }
 
-  const { userId, error: tokenError } = await consumePasswordResetToken(token);
-  if (tokenError || !userId) {
-    return { error: tokenError || "Reset token is invalid." };
-  }
+  try {
+    const { userId, error: tokenError } = await consumePasswordResetToken(token);
+    if (tokenError || !userId) {
+      return { error: tokenError || "Reset token is invalid." };
+    }
 
-  const { error } = await updateAuthUserPassword(userId, password);
-  if (error) {
-    return { error };
-  }
+    const { error } = await updateAuthUserPassword(userId, password);
+    if (error) {
+      return { error };
+    }
 
-  return { success: "Password updated. You can now sign in." };
+    return { success: "Password updated. You can now sign in." };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes("ENOTFOUND") || message.includes("querySrv")) {
+      return { error: "Cannot reach MongoDB host (DNS lookup failed). Please check MONGODB_URI in .env / .env.local." };
+    }
+    return { error: "Unable to reset password right now. Please try again later." };
+  }
 }

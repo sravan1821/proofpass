@@ -24,7 +24,7 @@ export default async function FormsListPage() {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
         <div>
-          <h1 className="text-2xl font-bold">Forms</h1>
+          <h1 className="font-display text-2xl font-bold uppercase tracking-[0.02em]">Forms</h1>
           <p style={{ color: "var(--muted-foreground)", fontSize: "0.9rem" }}>Create and manage registration forms</p>
         </div>
         <Link href="/dashboard/forms/new" className="btn-primary">

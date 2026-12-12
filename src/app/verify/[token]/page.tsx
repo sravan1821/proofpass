@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ProofPassLogo } from "@/components/shared/proofpass-logo";
 import { QrScanner } from "../qr-scanner";
 
 type VerificationEvent = {
@@ -160,7 +161,7 @@ export default async function VerifyPage({
   const categoryColors: Record<string, string> = {
     winner: "#f59e0b",
     runner_up: "#9ca3af",
-    participant: "#4f46e5",
+    participant: "#d41514",
   };
 
   return (
@@ -173,31 +174,16 @@ export default async function VerifyPage({
         justifyContent: "center",
         padding: "32px 16px",
         background:
-          "radial-gradient(circle at 50% 30%, rgba(79,70,229,0.12), transparent 40%), linear-gradient(180deg, #060816 0%, #070b17 42%, #091121 100%)",
+          "radial-gradient(circle at 50% 30%, rgba(212,21,20,0.12), transparent 40%), linear-gradient(180deg, #080808 0%, #0a0a0a 42%, #080808 100%)",
       }}
     >
       <div className="w-full animate-fade-in" style={{ maxWidth: "560px" }}>
         <div className="text-center" style={{ marginBottom: "32px" }}>
           <div className="inline-flex items-center gap-3 mb-2">
-            <div
-              style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "12px",
-                background: "var(--primary)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "white",
-                fontWeight: 700,
-                fontSize: "1.1rem",
-              }}
-            >
-              P
-            </div>
-            <span className="text-xl font-bold">ProofPass</span>
+            <ProofPassLogo size={42} className="shrink-0 drop-shadow-[0_0_16px_rgba(212,21,20,0.4)]" />
+            <span className="font-display text-xl font-bold uppercase tracking-[0.12em]">ProofPass</span>
           </div>
-          <p style={{ color: "var(--muted-foreground)", fontSize: "0.9rem" }}>Certificate Verification Portal</p>
+          <p className="font-mono uppercase tracking-[0.2em]" style={{ color: "var(--muted-foreground)", fontSize: "0.74rem" }}>Certificate Verification Portal</p>
         </div>
 
         <div
@@ -233,9 +219,9 @@ export default async function VerifyPage({
                   fontSize: "0.85rem",
                   fontWeight: 700,
                   lineHeight: 1,
-                  color: categoryColors[certificate.category as string] || "#4f46e5",
-                  background: `${categoryColors[certificate.category as string] || "#4f46e5"}15`,
-                  border: `1px solid ${categoryColors[certificate.category as string] || "#4f46e5"}30`,
+                  color: categoryColors[certificate.category as string] || "#d41514",
+                  background: `${categoryColors[certificate.category as string] || "#d41514"}15`,
+                  border: `1px solid ${categoryColors[certificate.category as string] || "#d41514"}30`,
                 }}
               >
                 {categoryIcons[certificate.category as string] ?? null}
@@ -348,8 +334,8 @@ export default async function VerifyPage({
                   marginTop: "16px",
                   padding: "14px",
                   borderRadius: "10px",
-                  background: "rgba(79,70,229,0.05)",
-                  border: "1px solid rgba(79,70,229,0.1)",
+                  background: "rgba(212,21,20,0.05)",
+                  border: "1px solid rgba(212,21,20,0.1)",
                 }}
               >
                 <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)" }}>

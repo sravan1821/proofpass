@@ -212,7 +212,7 @@ function CustomTemplateSurface({
             borderRadius: compact ? "12px" : "14px",
             background: "rgba(6, 12, 24, 0.72)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
-            color: "#eff5ff",
+            color: "#f4f2ef",
             padding: compact ? "6px 10px" : "10px 14px",
             backdropFilter: "blur(8px)",
             WebkitBackdropFilter: "blur(8px)",

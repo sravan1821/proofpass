@@ -64,7 +64,7 @@ export default async function ApplicationsPage({
       style={{
         minHeight: "100vh",
         background:
-          "radial-gradient(circle at 30% 10%, rgba(220,38,38,0.08), transparent 40%), linear-gradient(180deg, #0a0606 0%, #0d0808 42%, #110a0a 100%)",
+          "radial-gradient(circle at 30% 10%, rgba(212,21,20,0.14), transparent 44%), linear-gradient(180deg, #080808 0%, #0a0a0a 42%, #080808 100%)",
       }}
     >
       <header
@@ -73,7 +73,7 @@ export default async function ApplicationsPage({
           justifyContent: "space-between",
           alignItems: "center",
           padding: "16px 32px",
-          borderBottom: "1px solid rgba(220,38,38,0.12)",
+          borderBottom: "1px solid rgba(205,203,202,0.12)",
         }}
       >
         <div className="flex items-center gap-3">
@@ -82,18 +82,19 @@ export default async function ApplicationsPage({
               style={{
                 width: "36px",
                 height: "36px",
-                borderRadius: "10px",
-                background: "#dc2626",
+                borderRadius: "999px",
+                background: "#d41514",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 color: "white",
                 fontWeight: 700,
+                boxShadow: "0 0 18px rgba(212,21,20,0.4)",
               }}
             >
               A
             </div>
-            <span className="font-bold text-lg">Admin Console</span>
+            <span className="font-display font-bold uppercase tracking-[0.08em] text-lg">Admin Console</span>
           </Link>
           <svg
             width="16"

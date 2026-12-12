@@ -107,7 +107,7 @@ export default async function EventsListPage() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "28px" }}>
         <div>
-          <h1 className="text-2xl font-bold mb-1">Events</h1>
+          <h1 className="font-display text-2xl font-bold uppercase tracking-[0.02em] mb-1">Events</h1>
           <p style={{ color: "var(--muted-foreground)" }}>
             {(events || []).length} total events • {totalRegistrations} registrations • {totalWinners} winners
           </p>

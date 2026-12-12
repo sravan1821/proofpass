@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function RegisterSuccessPage() {
   return (
-    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: "radial-gradient(circle at 50% 30%, rgba(16,185,129,0.1), transparent 40%), linear-gradient(180deg, #060816 0%, #070b17 42%, #091121 100%)" }}>
+    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: "radial-gradient(circle at 50% 30%, rgba(16,185,129,0.1), transparent 40%), linear-gradient(180deg, #080808 0%, #0a0a0a 42%, #080808 100%)" }}>
       <div className="w-full max-w-md text-center animate-fade-in">
         {/* Success Icon */}
         <div style={{ marginBottom: "24px" }}>
@@ -21,7 +21,7 @@ export default function RegisterSuccessPage() {
           <p style={{ color: "var(--muted-foreground)", lineHeight: 1.7, marginBottom: "16px" }}>
             Your application has been received and is under review. Our admin team will review your application and you will receive an email once it has been approved.
           </p>
-          <div style={{ background: "rgba(79,70,229,0.08)", borderRadius: "10px", padding: "16px" }}>
+          <div style={{ background: "rgba(212,21,20,0.08)", borderRadius: "10px", padding: "16px" }}>
             <p style={{ color: "var(--primary-soft)", fontSize: "0.875rem", fontWeight: 500 }}>
               Expected review time: 24–48 hours
             </p>

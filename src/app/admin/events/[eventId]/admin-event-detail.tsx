@@ -41,10 +41,10 @@ export default function AdminEventDetail({ event, organizer, registrations }: Ad
 
   return (
     <div style={{ minHeight: "100vh" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 32px", borderBottom: "1px solid rgba(220,38,38,0.12)" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 32px", borderBottom: "1px solid rgba(205,203,202,0.12)" }}>
         <div className="flex items-center gap-3">
-          <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "#dc2626", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700 }}>A</div>
-          <span className="font-bold text-lg">Admin Console</span>
+          <div style={{ width: "36px", height: "36px", borderRadius: "999px", background: "#d41514", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700, boxShadow: "0 0 18px rgba(212,21,20,0.4)" }}>A</div>
+          <span className="font-display font-bold uppercase tracking-[0.08em] text-lg">Admin Console</span>
         </div>
         <div className="flex items-center gap-3">
           <ThemeToggle size="sm" />
@@ -97,7 +97,7 @@ export default function AdminEventDetail({ event, organizer, registrations }: Ad
               <p style={{ fontSize: "0.75rem", color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "8px" }}>Advantages</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 {advantages.map((a, i) => (
-                  <span key={i} style={{ padding: "4px 12px", borderRadius: "20px", background: "rgba(79,70,229,0.1)", border: "1px solid rgba(79,70,229,0.2)", fontSize: "0.8rem", color: "var(--primary-soft)" }}>{a}</span>
+                  <span key={i} style={{ padding: "4px 12px", borderRadius: "20px", background: "rgba(212,21,20,0.1)", border: "1px solid rgba(212,21,20,0.2)", fontSize: "0.8rem", color: "var(--primary-soft)" }}>{a}</span>
                 ))}
               </div>
             </div>

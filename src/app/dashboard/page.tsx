@@ -60,46 +60,46 @@ export default async function DashboardPage() {
     {
       label: "Total Events",
       value: totalEvents ?? 0,
-      detail: "Conducted events and programs this term.",
+      detail: `${activeEvents ?? 0} active / published events this term.`,
       icon: <CalendarDays size={22} />,
-      iconBg: "rgba(245, 158, 11, 0.12)",
-      iconColor: "#f59e0b",
-      valueBg: "rgba(245, 158, 11, 0.06)",
-      valueColor: "#f59e0b",
+      iconBg: "rgba(205, 203, 202, 0.12)",
+      iconColor: "#cdcbca",
+      valueBg: "rgba(205, 203, 202, 0.06)",
+      valueColor: "#cdcbca",
       valueLabel: "TOTAL",
-      cardBg: "linear-gradient(135deg, rgba(245,158,11,0.04), rgba(255,255,255,0.01))",
+      cardBg: "linear-gradient(135deg, rgba(205,203,202,0.05), rgba(8,8,8,0.2))",
     },
     {
       label: "Total Registrations",
       value: totalRegistrations ?? 0,
       detail: "Participants registered across all your events.",
       icon: <Users size={22} />,
-      iconBg: "rgba(88, 115, 255, 0.12)",
-      iconColor: "#5873ff",
-      valueBg: "rgba(88, 115, 255, 0.06)",
-      valueColor: "#5873ff",
+      iconBg: "rgba(212, 21, 20, 0.12)",
+      iconColor: "#d41514",
+      valueBg: "rgba(212, 21, 20, 0.06)",
+      valueColor: "#d41514",
       valueLabel: "MEMBERS",
-      cardBg: "linear-gradient(135deg, rgba(88,115,255,0.04), rgba(255,255,255,0.01))",
+      cardBg: "linear-gradient(135deg, rgba(212,21,20,0.08), rgba(8,8,8,0.2))",
     },
     {
       label: "History",
       value: totalCerts ?? 0,
       detail: "Logged actions and credential operations.",
       icon: <History size={22} />,
-      iconBg: "rgba(139, 92, 246, 0.12)",
-      iconColor: "#8b5cf6",
-      valueBg: "rgba(139, 92, 246, 0.06)",
-      valueColor: "#8b5cf6",
+      iconBg: "rgba(205, 203, 202, 0.1)",
+      iconColor: "#cdcbca",
+      valueBg: "rgba(205, 203, 202, 0.05)",
+      valueColor: "#f4f2ef",
       valueLabel: "TOTAL",
-      cardBg: "linear-gradient(135deg, rgba(139,92,246,0.04), rgba(255,255,255,0.01))",
+      cardBg: "linear-gradient(135deg, rgba(255,255,255,0.03), rgba(8,8,8,0.2))",
     },
   ];
 
   const statusColors: Record<string, { bg: string; color: string }> = {
-    published: { bg: "rgba(16,185,129,0.12)", color: "#10b981" },
-    active: { bg: "rgba(59,130,246,0.12)", color: "#3b82f6" },
-    draft: { bg: "rgba(148,163,184,0.12)", color: "#94a3b8" },
-    completed: { bg: "rgba(139,92,246,0.12)", color: "#8b5cf6" },
+    published: { bg: "rgba(52,211,153,0.12)", color: "#34d399" },
+    active: { bg: "rgba(212,21,20,0.12)", color: "#d41514" },
+    draft: { bg: "rgba(205,203,202,0.12)", color: "#cdcbca" },
+    completed: { bg: "rgba(205,203,202,0.08)", color: "#9d9b99" },
   };
 
   return (
@@ -107,10 +107,10 @@ export default async function DashboardPage() {
       {/* ── Welcome Header ── */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div>
-          <h1 className="text-2xl font-bold" style={{ marginBottom: "6px" }}>
+          <h1 className="font-display text-2xl font-bold uppercase tracking-[0.02em]" style={{ marginBottom: "6px" }}>
             Welcome back, {user.fullName.split(" ")[0]} 👋
           </h1>
-          <p style={{ color: "var(--muted-foreground)", fontSize: "0.92rem" }}>
+          <p className="font-mono" style={{ color: "var(--muted-foreground)", fontSize: "0.78rem", letterSpacing: "0.06em" }}>
             {user.orgName ? `${user.orgName} Dashboard` : "Organizer Dashboard"} · {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           </p>
         </div>
@@ -210,7 +210,7 @@ export default async function DashboardPage() {
                         {event.venue_details || event.venue || "Online"}
                       </td>
                       <td>
-                        <span style={{ padding: "3px 10px", borderRadius: "16px", background: "rgba(139,92,246,0.1)", border: "1px solid rgba(139,92,246,0.2)", fontSize: "0.72rem", fontWeight: 600, color: "#a78bfa", textTransform: "capitalize" }}>
+                        <span style={{ padding: "3px 10px", borderRadius: "16px", background: "rgba(205,203,202,0.1)", border: "1px solid rgba(205,203,202,0.2)", fontSize: "0.72rem", fontWeight: 600, color: "#cdcbca", textTransform: "capitalize" }}>
                           {event.category || "event"}
                         </span>
                       </td>
@@ -243,9 +243,9 @@ export default async function DashboardPage() {
       {/* ── Quick Actions ── */}
       <section style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px" }}>
         {[
-          { icon: <Ticket size={20} />, title: "Create Event", desc: "Set up a new event with timing, fee, and details.", href: "/dashboard/events/new", color: "#5873ff" },
-          { icon: <Trophy size={20} />, title: "Issue Certificate", desc: "Issue verified certificates with QR codes.", href: "/dashboard/certificates/new", color: "#f59e0b" },
-          { icon: <History size={20} />, title: "View History", desc: "Browse activity logs and past operations.", href: "/dashboard/history", color: "#8b5cf6" },
+          { icon: <Ticket size={20} />, title: "Create Event", desc: "Set up a new event with timing, fee, and details.", href: "/dashboard/events/new", color: "#d41514" },
+          { icon: <Trophy size={20} />, title: "Issue Certificate", desc: "Issue verified certificates with QR codes.", href: "/dashboard/certificates/new", color: "#cdcbca" },
+          { icon: <History size={20} />, title: "View History", desc: "Browse activity logs and past operations.", href: "/dashboard/history", color: "#9d9b99" },
         ].map((action) => (
           <Link
             key={action.title}
@@ -267,7 +267,7 @@ export default async function DashboardPage() {
         <>
           <div style={{ borderTop: "1px solid rgba(220,38,38,0.15)", paddingTop: "24px", marginTop: "8px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "20px" }}>
-              <div style={{ width: "32px", height: "32px", borderRadius: "8px", background: "#dc2626", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
+              <div style={{ width: "32px", height: "32px", borderRadius: "8px", background: "#d41514", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
                 <Shield size={16} />
               </div>
               <h2 className="font-bold" style={{ fontSize: "1.1rem" }}>Admin Overview</h2>
@@ -276,10 +276,10 @@ export default async function DashboardPage() {
             {/* Admin Stats */}
             <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "16px", marginBottom: "24px" }}>
               {[
-                { label: "Total Organizers", value: adminStats.totalOrganizers, color: "#818cf8" },
-                { label: "Pending Applications", value: adminStats.pendingApps, color: "#f59e0b" },
-                { label: "Approved Organizers", value: adminStats.approvedOrgs, color: "#10b981" },
-                { label: "Platform Certificates", value: adminStats.platformCerts, color: "#3b82f6" },
+                { label: "Total Organizers", value: adminStats.totalOrganizers, color: "#cdcbca" },
+                { label: "Pending Applications", value: adminStats.pendingApps, color: "#d41514" },
+                { label: "Approved Organizers", value: adminStats.approvedOrgs, color: "#34d399" },
+                { label: "Platform Certificates", value: adminStats.platformCerts, color: "#f4f2ef" },
               ].map((stat) => (
                 <div key={stat.label} className="glass-card" style={{ padding: "20px" }}>
                   <p style={{ fontSize: "0.72rem", color: "var(--muted-foreground)", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>{stat.label}</p>

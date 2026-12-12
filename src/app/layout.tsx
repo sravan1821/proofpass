@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Inter } from "next/font/google";
+import { IBM_Plex_Mono, Inter, Orbitron } from "next/font/google";
 import { connection } from "next/server";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
@@ -10,15 +10,21 @@ const bodyFont = Inter({
   weight: ["300", "400", "500", "600", "700", "800"],
 });
 
+const displayFont = Orbitron({
+  variable: "--font-orbitron",
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800", "900"],
+});
+
 const monoFont = IBM_Plex_Mono({
   variable: "--font-ibm-plex-mono",
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "ProofPass",
-  description: "Verified talent passport rebuilt from the ProofPass v2 blueprint.",
+  title: "ProofPass — Where Merit Becomes Proof",
+  description: "Where Merit Becomes Proof. Unforgeable digital credentialing and instant QR verification.",
   icons: {
     icon: "/icon.svg",
     shortcut: "/icon.svg",
@@ -36,9 +42,9 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bodyFont.variable} ${monoFont.variable} h-full antialiased`}
+      className={`${bodyFont.variable} ${displayFont.variable} ${monoFont.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
+      <body className="flex min-h-full flex-col text-[color:var(--foreground)]">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

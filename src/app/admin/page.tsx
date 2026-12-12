@@ -24,12 +24,12 @@ export default async function AdminDashboard() {
     .limit(5)) as { data: any[] | null };
 
   return (
-    <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 30% 10%, rgba(220,38,38,0.08), transparent 40%), linear-gradient(180deg, #0a0606 0%, #0d0808 42%, #110a0a 100%)" }}>
+    <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 30% 10%, rgba(212,21,20,0.14), transparent 44%), linear-gradient(180deg, #080808 0%, #0a0a0a 42%, #080808 100%)" }}>
       {/* Top Bar */}
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 32px", borderBottom: "1px solid rgba(220,38,38,0.12)" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 32px", borderBottom: "1px solid rgba(205,203,202,0.12)" }}>
         <div className="flex items-center gap-3">
-          <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "#dc2626", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700 }}>A</div>
-          <span className="font-bold text-lg">Admin Console</span>
+          <div style={{ width: "36px", height: "36px", borderRadius: "999px", background: "#d41514", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700, boxShadow: "0 0 18px rgba(212,21,20,0.4)" }}>A</div>
+          <span className="font-display font-bold uppercase tracking-[0.08em] text-lg">Admin Console</span>
         </div>
         <form action={signOutAction}>
           <button type="submit" className="btn-secondary" style={{ padding: "8px 16px", fontSize: "0.8rem" }}>Sign Out</button>
@@ -40,10 +40,10 @@ export default async function AdminDashboard() {
         {/* Stats Grid */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "20px", marginBottom: "32px" }}>
           {[
-            { label: "Total Organizers", value: totalOrganizers ?? 0, color: "#818cf8" },
-            { label: "Pending Applications", value: pendingApps ?? 0, color: "#f59e0b" },
-            { label: "Approved Organizers", value: approvedOrgs ?? 0, color: "#10b981" },
-            { label: "Total Certificates", value: totalCerts ?? 0, color: "#3b82f6" },
+            { label: "Total Organizers", value: totalOrganizers ?? 0, color: "#cdcbca" },
+            { label: "Pending Applications", value: pendingApps ?? 0, color: "#d41514" },
+            { label: "Approved Organizers", value: approvedOrgs ?? 0, color: "#34d399" },
+            { label: "Total Certificates", value: totalCerts ?? 0, color: "#f4f2ef" },
           ].map((stat) => (
             <div key={stat.label} className="glass-card" style={{ padding: "24px" }}>
               <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.05em" }}>{stat.label}</p>

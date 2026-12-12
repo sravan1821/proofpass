@@ -163,9 +163,9 @@ export function QrScanner() {
               style={{
                 width: "220px",
                 height: "220px",
-                border: "2px solid rgba(16,185,129,0.5)",
+                border: "2px solid rgba(212,21,20,0.7)",
                 borderRadius: "12px",
-                boxShadow: "0 0 0 9999px rgba(0,0,0,0.4)",
+                boxShadow: "0 0 0 9999px rgba(8,8,8,0.55)",
               }}
             />
           </div>
@@ -222,15 +222,18 @@ export function QrScanner() {
           justifyContent: "center",
           gap: "8px",
           padding: "12px 20px",
-          borderRadius: "12px",
+          borderRadius: "999px",
           border: scanning
-            ? "1px solid rgba(239,68,68,0.3)"
-            : "1px solid rgba(16,185,129,0.3)",
+            ? "1px solid rgba(212,21,20,0.65)"
+            : "1px solid rgba(205,203,202,0.28)",
           background: scanning
-            ? "rgba(239,68,68,0.08)"
-            : "rgba(16,185,129,0.08)",
-          color: scanning ? "#ef4444" : "#10b981",
-          fontSize: "0.88rem",
+            ? "rgba(212,21,20,0.16)"
+            : "rgba(8,8,8,0.85)",
+          color: scanning ? "#ffffff" : "#cdcbca",
+          fontSize: "0.78rem",
+          fontFamily: "var(--font-ibm-plex-mono), monospace",
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
           fontWeight: 600,
           cursor: "pointer",
           transition: "all 0.2s ease",

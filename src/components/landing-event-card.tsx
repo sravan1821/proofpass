@@ -65,7 +65,7 @@ export function LandingEventCard({ event, isDemo = true }: { event: SampleEvent;
           </div>
 
           {/* Title */}
-          <h3 style={{ fontSize: "1.12rem", fontWeight: 700, marginBottom: "8px", color: "white" }}>
+          <h3 className="font-display" style={{ fontSize: "1.06rem", fontWeight: 700, marginBottom: "8px", color: "white", letterSpacing: "0.01em", textTransform: "uppercase" }}>
             {event.name}
           </h3>
 
@@ -134,16 +134,16 @@ export function LandingEventCard({ event, isDemo = true }: { event: SampleEvent;
                 <span style={{
                   padding: "3px 10px",
                   borderRadius: "16px",
-                  background: "rgba(239,68,68,0.12)",
-                  border: "1px solid rgba(239,68,68,0.25)",
+                  background: "rgba(212,21,20,0.14)",
+                  border: "1px solid rgba(212,21,20,0.35)",
                   fontSize: "0.68rem",
                   fontWeight: 700,
-                  color: "#ef4444",
+                  color: "#d41514",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "5px",
                 }}>
-                  <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#ef4444", animation: "pulse 1.5s infinite" }} />
+                  <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#d41514", animation: "pulse 1.5s infinite" }} />
                   LIVE
                 </span>
               )}
@@ -161,16 +161,16 @@ export function LandingEventCard({ event, isDemo = true }: { event: SampleEvent;
               <button
                 type="button"
                 onClick={() => setShowModal(true)}
-                className="btn-primary"
-                style={{ padding: "8px 18px", fontSize: "0.82rem", borderRadius: "10px", border: "none", cursor: "pointer" }}
+                className="btn-primary font-mono"
+                style={{ padding: "8px 18px", fontSize: "0.75rem", letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}
               >
                 Register →
               </button>
             ) : (
               <Link
                 href={`/events/${event.slug}/register`}
-                className="btn-primary"
-                style={{ padding: "8px 18px", fontSize: "0.82rem", borderRadius: "10px" }}
+                className="btn-primary font-mono"
+                style={{ padding: "8px 18px", fontSize: "0.75rem", letterSpacing: "0.1em", textTransform: "uppercase" }}
               >
                 Register →
               </Link>

@@ -2,6 +2,7 @@ import { createMongoServerClient } from "@/lib/db/mongo/server";
 import Link from "next/link";
 import { EventRecord } from "./types";
 import ShareButton from "@/components/share-button";
+import { ProofPassLogo } from "@/components/shared/proofpass-logo";
 
 export default async function PublicEventsPage() {
   let events: EventRecord[] = [];
@@ -48,36 +49,36 @@ export default async function PublicEventsPage() {
   const past = events.filter((event) => getEndDate(event) < todayStart);
 
   const categoryColors: Record<string, string> = {
-    hackathon: "#818cf8",
-    workshop: "#10b981",
-    seminar: "#f59e0b",
-    conference: "#3b82f6",
-    competition: "#ef4444",
-    webinar: "#8b5cf6",
-    other: "#6b7280",
+    hackathon: "#d41514",
+    workshop: "#cdcbca",
+    seminar: "#e8d48b",
+    conference: "#cdcbca",
+    competition: "#ef2a28",
+    webinar: "#b9b7b6",
+    other: "#9d9b99",
   };
 
   return (
     <div style={{ minHeight: "100vh" }}>
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: "1px solid var(--glass-border)", background: "var(--glass-bg)" }}>
+      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: "1px solid rgba(205,203,202,0.14)", background: "rgba(8,8,8,0.88)" }}>
         <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "14px 24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <Link href="/" className="flex items-center gap-3">
-            <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700, fontSize: "1rem" }}>P</div>
-            <span className="font-bold text-lg">ProofPass</span>
+            <ProofPassLogo size={36} className="shrink-0" />
+            <span className="font-display font-semibold uppercase tracking-[0.14em] text-base text-white">ProofPass</span>
           </Link>
           <div className="flex items-center gap-4">
-            <Link href="/#verify" style={{ fontSize: "0.9rem", color: "var(--muted-foreground)", padding: "8px 16px" }}>Verify QR</Link>
-            <Link href="/sign-in" className="btn-secondary" style={{ padding: "8px 20px", fontSize: "0.875rem" }}>Organizer Login</Link>
-            <Link href="/register" className="btn-primary" style={{ padding: "8px 20px", fontSize: "0.875rem" }}>Become Organizer</Link>
+            <Link href="/verify" className="font-mono" style={{ fontSize: "0.78rem", textTransform: "uppercase", letterSpacing: "0.14em", color: "var(--primary-soft)", padding: "8px 14px" }}>Verify QR</Link>
+            <Link href="/sign-in" className="btn-secondary font-mono" style={{ padding: "8px 18px", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.12em" }}>Organizer Login</Link>
+            <Link href="/register" className="btn-primary font-mono" style={{ padding: "8px 18px", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.12em" }}>Become Organizer</Link>
           </div>
         </div>
       </nav>
 
       <section style={{ paddingTop: "120px", paddingBottom: "40px", textAlign: "center", position: "relative" }}>
-        <div style={{ position: "absolute", top: "0", left: "50%", transform: "translateX(-50%)", width: "600px", height: "400px", background: "radial-gradient(ellipse, rgba(79,70,229,0.15) 0%, transparent 70%)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", top: "0", left: "50%", transform: "translateX(-50%)", width: "600px", height: "400px", background: "radial-gradient(ellipse, rgba(212,21,20,0.18) 0%, transparent 70%)", pointerEvents: "none" }} />
         <div style={{ maxWidth: "700px", margin: "0 auto", padding: "0 24px", position: "relative" }}>
-          <h1 style={{ fontSize: "clamp(2rem, 4vw, 3rem)", fontWeight: 800, lineHeight: 1.1, marginBottom: "16px" }}>
-            Discover & Register for <span style={{ background: "linear-gradient(135deg, #818cf8, #4f46e5)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Events</span>
+          <h1 className="font-display" style={{ fontSize: "clamp(2rem, 4vw, 3.4rem)", fontWeight: 700, lineHeight: 0.95, marginBottom: "16px", textTransform: "uppercase" }}>
+            Discover & Register for <span style={{ color: "#d41514" }}>Events</span>
           </h1>
           <p style={{ fontSize: "1.1rem", color: "var(--muted-foreground)", lineHeight: 1.7, marginBottom: "8px" }}>
             Browse verified events from trusted organizers. Register as a <strong style={{ color: "var(--foreground)" }}>participant</strong>, pay via UPI or Card, and get your verified credentials.
@@ -90,18 +91,18 @@ export default async function PublicEventsPage() {
 
       <section style={{ maxWidth: "1100px", margin: "0 auto 28px", padding: "0 24px" }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
-          <div style={{ padding: "18px 24px", borderRadius: "14px", background: "rgba(79,70,229,0.06)", border: "1px solid rgba(79,70,229,0.12)", display: "flex", alignItems: "center", gap: "14px" }}>
-            <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(79,70,229,0.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", flexShrink: 0 }}>P</div>
+          <div style={{ padding: "18px 24px", borderRadius: "14px", background: "rgba(212,21,20,0.08)", border: "1px solid rgba(212,21,20,0.22)", display: "flex", alignItems: "center", gap: "14px" }}>
+            <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(212,21,20,0.16)", color: "#d41514", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", flexShrink: 0, fontWeight: 700 }}>P</div>
             <div>
               <p className="font-bold" style={{ fontSize: "0.9rem", marginBottom: "2px" }}>For Participants</p>
               <p style={{ fontSize: "0.78rem", color: "var(--muted-foreground)" }}>Pick an event, submit registration, complete payment if required, and collect your receipt.</p>
             </div>
           </div>
-          <div style={{ padding: "18px 24px", borderRadius: "14px", background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.12)", display: "flex", alignItems: "center", gap: "14px" }}>
-            <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(16,185,129,0.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", flexShrink: 0 }}>O</div>
+          <div style={{ padding: "18px 24px", borderRadius: "14px", background: "rgba(205,203,202,0.06)", border: "1px solid rgba(205,203,202,0.18)", display: "flex", alignItems: "center", gap: "14px" }}>
+            <div style={{ width: "44px", height: "44px", borderRadius: "12px", background: "rgba(205,203,202,0.12)", color: "#cdcbca", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", flexShrink: 0, fontWeight: 700 }}>O</div>
             <div>
               <p className="font-bold" style={{ fontSize: "0.9rem", marginBottom: "2px" }}>For Event Organizers</p>
-              <p style={{ fontSize: "0.78rem", color: "var(--muted-foreground)" }}><Link href="/register" style={{ color: "var(--success)", textDecoration: "underline" }}>Register</Link>, get approved, create events, and issue certificates.</p>
+              <p style={{ fontSize: "0.78rem", color: "var(--muted-foreground)" }}><Link href="/register" style={{ color: "#d41514", textDecoration: "underline" }}>Register</Link>, get approved, create events, and issue certificates.</p>
             </div>
           </div>
         </div>
@@ -114,10 +115,10 @@ export default async function PublicEventsPage() {
         <section style={{ maxWidth: "1100px", margin: "0 auto 48px", padding: "0 24px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "24px" }}>
             <span style={{
-              width: "10px", height: "10px", borderRadius: "50%", background: "#ef4444",
-              boxShadow: "0 0 8px rgba(239,68,68,0.5)", animation: "pulse 1.5s infinite",
+              width: "10px", height: "10px", borderRadius: "50%", background: "#d41514",
+              boxShadow: "0 0 10px rgba(212,21,20,0.65)", animation: "pulse 1.5s infinite",
             }} />
-            <h2 className="font-bold" style={{ fontSize: "1.3rem", color: "#ef4444" }}>Happening Now ({ongoing.length})</h2>
+            <h2 className="font-display font-bold uppercase" style={{ fontSize: "1.2rem", color: "#d41514", letterSpacing: "0.04em" }}>Happening Now ({ongoing.length})</h2>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: "20px" }}>
             {ongoing.map((event) => {
@@ -128,9 +129,9 @@ export default async function PublicEventsPage() {
                   key={event.id}
                   href={`/events/${event.slug}/register`}
                   className="glass-card glass-card-hover"
-                  style={{ padding: "0", overflow: "hidden", display: "block", cursor: "pointer", border: "1px solid rgba(239,68,68,0.2)" }}
+                  style={{ padding: "0", overflow: "hidden", display: "block", cursor: "pointer", border: "1px solid rgba(212,21,20,0.3)" }}
                 >
-                  <div style={{ height: "4px", background: "linear-gradient(90deg, #ef4444, #f59e0b)" }} />
+                  <div style={{ height: "4px", background: "linear-gradient(90deg, #d41514, #cdcbca)" }} />
                   <div style={{ padding: "22px 24px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -139,11 +140,11 @@ export default async function PublicEventsPage() {
                         </span>
                         <span style={{
                           padding: "3px 10px", borderRadius: "16px",
-                          background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.25)",
-                          fontSize: "0.68rem", fontWeight: 700, color: "#ef4444",
+                          background: "rgba(212,21,20,0.14)", border: "1px solid rgba(212,21,20,0.35)",
+                          fontSize: "0.68rem", fontWeight: 700, color: "#d41514",
                           display: "inline-flex", alignItems: "center", gap: "5px",
                         }}>
-                          <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#ef4444", animation: "pulse 1.5s infinite" }} />
+                          <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#d41514", animation: "pulse 1.5s infinite" }} />
                           LIVE
                         </span>
                       </div>
@@ -328,7 +329,7 @@ export default async function PublicEventsPage() {
       <footer style={{ borderTop: "1px solid var(--border)", padding: "32px 24px" }}>
         <div style={{ maxWidth: "1100px", margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
           <div className="flex items-center gap-2">
-            <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700, fontSize: "0.75rem" }}>P</div>
+            <ProofPassLogo size={28} className="shrink-0" />
             <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "var(--muted-foreground)" }}>ProofPass</span>
           </div>
           <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", opacity: 0.6 }}>© {new Date().getFullYear()} ProofPass. All rights reserved.</p>

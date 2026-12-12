@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { MousePointer2, Move, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2, MousePointer2, Move, Sparkles, Trash2, Wand2 } from "lucide-react";
 
 import { CertificateSurface } from "@/components/certificates/certificate-surface";
 import {
@@ -71,9 +71,9 @@ function renderPreviewPlacement(
     top: `${placement.y * 100}%`,
     width: `${placement.width * 100}%`,
     borderRadius: selected ? "14px" : "12px",
-    border: selected ? "2px solid rgba(88, 115, 255, 0.8)" : "1px dashed rgba(88, 115, 255, 0.45)",
-    background: selected ? "rgba(88, 115, 255, 0.12)" : "rgba(255, 255, 255, 0.18)",
-    boxShadow: selected ? "0 8px 24px rgba(88, 115, 255, 0.18)" : "none",
+    border: selected ? "2px solid rgba(212, 21, 20, 0.85)" : "1px dashed rgba(205, 203, 202, 0.55)",
+    background: selected ? "rgba(212, 21, 20, 0.14)" : "rgba(255, 255, 255, 0.18)",
+    boxShadow: selected ? "0 8px 24px rgba(212, 21, 20, 0.22)" : "none",
     cursor: "grab",
     overflow: "hidden" as const,
     userSelect: "none" as const,
@@ -146,6 +146,17 @@ export function TemplateDesigner({
   const [selectedPlacementId, setSelectedPlacementId] = useState<string | null>(layout.placements[0]?.id ?? null);
   const [sampleRegistrationId, setSampleRegistrationId] = useState<string>(String(registrations[0]?.id ?? ""));
 
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiRole, setAiRole] = useState("Winner");
+  const [aiCustomContext, setAiCustomContext] = useState("");
+  const [aiCopyResult, setAiCopyResult] = useState<{
+    title: string;
+    subtitle: string;
+    statement: string;
+    achievementSuggestions: string[];
+  } | null>(null);
+  const [aiCopyMsg, setAiCopyMsg] = useState("");
+
   const previewRef = useRef<HTMLDivElement | null>(null);
   const dragStateRef = useRef<DragState>(null);
   const layoutRef = useRef(layout);
@@ -188,36 +199,40 @@ export function TemplateDesigner({
     return events.find((event) => String(event.id) === eventId) ?? events[0] ?? null;
   }, [events, sampleRegistration]);
 
-  const sampleValues = useMemo(
-    () => ({
-      ...buildCertificateValueMap({
-        registration: sampleRegistration,
-        event: sampleEvent,
-        organizationName: organizationName ?? "ProofPass",
-        certificateId: "PP-2026-DEMO-00001",
-        issueDate: PREVIEW_ISSUE_DATE,
-        verificationUrl: "https://proofpass.in/verify/PP-2026-DEMO-00001",
-        signerName,
-        signerTitle,
-        signatureDataUrl,
-        signer2Name,
-        signer2Title,
-        signature2DataUrl,
-      }),
-      verification_qr: "",
-    }),
-    [
-      organizationName,
-      sampleEvent,
-      sampleRegistration,
-      signature2DataUrl,
+  const sampleValues = useMemo(() => {
+    const base = buildCertificateValueMap({
+      registration: sampleRegistration,
+      event: sampleEvent,
+      organizationName: organizationName ?? "ProofPass",
+      certificateId: "PP-2026-DEMO-00001",
+      issueDate: PREVIEW_ISSUE_DATE,
+      verificationUrl: "https://proofpass.in/verify/PP-2026-DEMO-00001",
+      signerName,
+      signerTitle,
       signatureDataUrl,
       signer2Name,
       signer2Title,
-      signerName,
-      signerTitle,
-    ],
-  );
+      signature2DataUrl,
+    });
+
+    return {
+      ...base,
+      ...(aiCopyResult?.statement ? { certificate_statement: aiCopyResult.statement } : {}),
+      ...(aiCopyResult?.achievementSuggestions?.[0] ? { achievement: aiCopyResult.achievementSuggestions[0] } : {}),
+      verification_qr: "",
+    };
+  }, [
+    aiCopyResult,
+    organizationName,
+    sampleEvent,
+    sampleRegistration,
+    signature2DataUrl,
+    signatureDataUrl,
+    signer2Name,
+    signer2Title,
+    signerName,
+    signerTitle,
+  ]);
 
   const previewTemplate = useMemo<CertificateTemplate>(
     () => ({
@@ -225,11 +240,11 @@ export function TemplateDesigner({
       name: templateName || "Custom Certificate Template",
       source: "custom",
       label: assetType === "image" ? "Custom image" : "Custom PDF",
-      accent: "linear-gradient(135deg, #8fdcff 0%, #5873ff 100%)",
-      frame: "rgba(143,220,255,0.18)",
-      paper: "linear-gradient(160deg, #0b1220 0%, #121b2d 100%)",
-      ink: "#eff5ff",
-      badge: "#8fdcff",
+      accent: "linear-gradient(135deg, #cdcbca 0%, #d41514 100%)",
+      frame: "rgba(205,203,202,0.18)",
+      paper: "linear-gradient(160deg, #101010 0%, #080808 100%)",
+      ink: "#f4f2ef",
+      badge: "#cdcbca",
       sampleRecipient: String(sampleValues.recipient_name || "Participant Name"),
       sampleAchievement: String(sampleValues.achievement || "Achievement"),
       assetType,
@@ -401,6 +416,77 @@ export function TemplateDesigner({
     setSelectedPlacementId(nextPlacements[0]?.id ?? null);
   }
 
+  async function handleGenerateCertificateCopy() {
+    setAiGenerating(true);
+    setAiCopyMsg("");
+    try {
+      const activeEvent = events.find((e) => String(e.id) === (sampleEvent?.id ? String(sampleEvent.id) : ""));
+      const eventName = activeEvent ? String(activeEvent.name) : (templateName || "Event");
+      const res = await fetch("/api/ai/generate-citation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventName,
+          recipientRole: aiRole,
+          customContext: aiCustomContext,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || "Failed to generate certificate copy");
+      }
+      setAiCopyResult(data);
+      setAiCopyMsg("✨ Generated tailored certificate wording!");
+    } catch (err: unknown) {
+      setAiCopyMsg(err instanceof Error ? err.message : "Failed to generate copy");
+    } finally {
+      setAiGenerating(false);
+    }
+  }
+
+  function autoPlaceStatement() {
+    const currentLayout = layoutRef.current;
+    const existing = currentLayout.placements.find((p) => p.sourceKey === "certificate_statement");
+    if (existing) {
+      setSelectedPlacementId(existing.id);
+      setSelectedFieldKey("certificate_statement");
+      return;
+    }
+    const newPlacement = clampPlacement({
+      ...createDefaultPlacement("certificate_statement"),
+      x: 0.12,
+      y: 0.48,
+      width: 0.76,
+      height: 0.14,
+      bold: true,
+      align: "center",
+    });
+    updatePlacements([...currentLayout.placements, newPlacement]);
+    setSelectedPlacementId(newPlacement.id);
+    setSelectedFieldKey("certificate_statement");
+  }
+
+  function autoPlaceAchievement(customAchievement?: string) {
+    const currentLayout = layoutRef.current;
+    const existing = currentLayout.placements.find((p) => p.sourceKey === "achievement");
+    if (existing) {
+      setSelectedPlacementId(existing.id);
+      setSelectedFieldKey("achievement");
+      return;
+    }
+    const newPlacement = clampPlacement({
+      ...createDefaultPlacement("achievement"),
+      x: 0.24,
+      y: 0.40,
+      width: 0.52,
+      height: 0.08,
+      align: "center",
+    });
+    updatePlacements([...currentLayout.placements, newPlacement]);
+    setSelectedPlacementId(newPlacement.id);
+    setSelectedFieldKey("achievement");
+  }
+
   return (
     <div style={{ display: "grid", gridTemplateColumns: "320px minmax(0, 1fr)", gap: "18px", alignItems: "start" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
@@ -412,6 +498,130 @@ export function TemplateDesigner({
           <p style={{ fontSize: "0.84rem", color: "var(--muted-foreground)", lineHeight: 1.6, margin: 0 }}>
             Choose a field, then click on the template to place it. Drag any placed field to fine-tune its position.
           </p>
+        </div>
+
+        {/* AI Certificate Copywriter Card */}
+        <div
+          style={{
+            padding: "16px",
+            borderRadius: "16px",
+            border: "1px solid rgba(212,21,20,0.3)",
+            background: "linear-gradient(135deg, rgba(212,21,20,0.10) 0%, rgba(205,203,202,0.04) 100%)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+            <Sparkles size={16} style={{ color: "#d41514" }} />
+            <span className="font-semibold text-sm" style={{ color: "#f4f2ef" }}>AI Certificate Copywriter</span>
+          </div>
+          <p style={{ fontSize: "0.78rem", color: "var(--muted-foreground)", lineHeight: 1.5, marginBottom: "12px" }}>
+            Generate prestigious citations, titles, and achievements tailored to recipient role.
+          </p>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "12px" }}>
+            <div>
+              <label style={{ display: "block", fontSize: "0.74rem", color: "var(--muted-foreground)", marginBottom: "4px" }}>
+                Recipient Role / Category
+              </label>
+              <select
+                className="input-field"
+                value={aiRole}
+                onChange={(e) => setAiRole(e.target.value)}
+                style={{ padding: "6px 10px", fontSize: "0.8rem" }}
+              >
+                <option value="1st Place Winner">1st Place Winner</option>
+                <option value="Participant">Active Participant</option>
+                <option value="Keynote Speaker">Keynote Speaker</option>
+                <option value="Mentor / Judge">Mentor / Judge</option>
+                <option value="Distinguished Contributor">Distinguished Contributor</option>
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: "0.74rem", color: "var(--muted-foreground)", marginBottom: "4px" }}>
+                Special Focus (optional)
+              </label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="e.g. Best Web3 App, AI Innovation..."
+                value={aiCustomContext}
+                onChange={(e) => setAiCustomContext(e.target.value)}
+                style={{ padding: "6px 10px", fontSize: "0.8rem" }}
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGenerateCertificateCopy}
+            disabled={aiGenerating}
+            className="btn-primary"
+            style={{
+              width: "100%",
+              padding: "8px 12px",
+              fontSize: "0.8rem",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "6px",
+              background: "linear-gradient(135deg, #d41514 0%, #7a0c0b 100%)",
+            }}
+          >
+            {aiGenerating ? (
+              <>
+                <Loader2 size={14} className="animate-spin" /> Generating Copy...
+              </>
+            ) : (
+              <>
+                <Wand2 size={14} /> Generate Certificate Copy
+              </>
+            )}
+          </button>
+
+          {aiCopyMsg ? (
+            <p style={{ fontSize: "0.75rem", color: "var(--success)", marginTop: "8px", marginBottom: 0 }}>
+              {aiCopyMsg}
+            </p>
+          ) : null}
+
+          {aiCopyResult ? (
+            <div
+              style={{
+                marginTop: "12px",
+                padding: "10px",
+                borderRadius: "10px",
+                background: "rgba(0,0,0,0.25)",
+                border: "1px solid rgba(255,255,255,0.08)",
+                fontSize: "0.78rem",
+              }}
+            >
+              <div style={{ fontWeight: 600, color: "var(--foreground)", marginBottom: "4px" }}>
+                {aiCopyResult.title}
+              </div>
+              <div style={{ color: "var(--muted-foreground)", fontStyle: "italic", marginBottom: "8px", lineHeight: 1.4 }}>
+                &ldquo;{aiCopyResult.statement}&rdquo;
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <button
+                  type="button"
+                  onClick={() => autoPlaceStatement()}
+                  className="btn-secondary"
+                  style={{ padding: "5px 8px", fontSize: "0.74rem", width: "100%", justifyContent: "center" }}
+                >
+                  Place Statement on Canvas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => autoPlaceAchievement(aiCopyResult.achievementSuggestions[0])}
+                  className="btn-secondary"
+                  style={{ padding: "5px 8px", fontSize: "0.74rem", width: "100%", justifyContent: "center" }}
+                >
+                  Place Achievement Badge
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <div style={{ padding: "14px", borderRadius: "16px", border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.02)" }}>

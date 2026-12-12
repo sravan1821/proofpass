@@ -18,12 +18,25 @@ export async function createFormAction(formData: FormData) {
 
   if (!title) return { error: "Form title is required." };
 
+  const customFieldsRaw = formData.get("customFields") as string | null;
+  let fields = buildTemplateFields(template);
+  if (customFieldsRaw) {
+    try {
+      const parsed = JSON.parse(customFieldsRaw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        fields = parsed;
+      }
+    } catch {
+      // fallback to template
+    }
+  }
+
   const { data, error } = await supabase.from("forms").insert({
     organizer_id: user.id,
     event_id: eventId || null,
     title,
     description: description || null,
-    fields_json: buildTemplateFields(template),
+    fields_json: fields,
     settings_json: DEFAULT_FORM_SETTINGS,
     status: "draft",
   }).select().single();

@@ -25,11 +25,11 @@ function getActivityIcon(type: string) {
 
 function getActivityColor(type: string) {
   switch (type) {
-    case "event_created": return "#5873ff";
-    case "event_updated": return "#f59e0b";
-    case "certificate_issued": return "#10b981";
-    case "form_created": return "#8b5cf6";
-    case "registration": return "#3b82f6";
+    case "event_created": return "#d41514";
+    case "event_updated": return "#cdcbca";
+    case "certificate_issued": return "#34d399";
+    case "form_created": return "#9d9b99";
+    case "registration": return "#ef2a28";
     default: return "#94a3b8";
   }
 }
@@ -81,10 +81,10 @@ export default async function HistoryPage() {
       {/* Header */}
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-          <div style={{ width: "40px", height: "40px", borderRadius: "12px", background: "rgba(139,92,246,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#8b5cf6" }}>
+          <div style={{ width: "40px", height: "40px", borderRadius: "12px", background: "rgba(212,21,20,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#d41514" }}>
             <History size={20} />
           </div>
-          <h1 className="text-2xl font-bold">Activity History</h1>
+          <h1 className="font-display text-2xl font-bold uppercase tracking-[0.02em]">Activity History</h1>
         </div>
         <p style={{ color: "var(--muted-foreground)", fontSize: "0.92rem", marginLeft: "52px" }}>
           Track all your recent actions, event operations, and credential activities.
@@ -94,9 +94,9 @@ export default async function HistoryPage() {
       {/* Summary Stats */}
       <section style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px" }}>
         {[
-          { label: "Total Events Created", value: totalEvents ?? 0, color: "#5873ff", icon: <CalendarDays size={18} /> },
-          { label: "Certificates Issued", value: totalCerts ?? 0, color: "#10b981", icon: <Award size={18} /> },
-          { label: "Activity Entries", value: historyEntries.length, color: "#8b5cf6", icon: <History size={18} /> },
+          { label: "Total Events Created", value: totalEvents ?? 0, color: "#d41514", icon: <CalendarDays size={18} /> },
+          { label: "Certificates Issued", value: totalCerts ?? 0, color: "#cdcbca", icon: <Award size={18} /> },
+          { label: "Activity Entries", value: historyEntries.length, color: "#9d9b99", icon: <History size={18} /> },
         ].map((stat) => (
           <div key={stat.label} className="glass-card" style={{ padding: "20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div>

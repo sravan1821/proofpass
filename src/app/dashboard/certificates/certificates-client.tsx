@@ -19,6 +19,7 @@ import {
   Plus,
   Save,
   Send,
+  Sparkles,
   Tag,
   Trophy,
   Upload,
@@ -80,7 +81,10 @@ type PendingRegenerateIntent =
   | { kind: "bulk-generate"; existingCount: number }
   | { kind: "role-based-generate"; existingCount: number };
 
+type SmtpProvider = "google" | "outlook" | "custom";
+
 type SmtpFormState = {
+  provider: SmtpProvider;
   enabled: boolean;
   secure: boolean;
   host: string;
@@ -92,7 +96,23 @@ type SmtpFormState = {
   replyTo: string;
   sendRegistrationEmails: boolean;
   sendCertificateEmails: boolean;
+  autoAiEmails: boolean;
 };
+
+function detectSmtpProvider(profile: Record<string, unknown> | null): SmtpProvider {
+  const saved = String(profile?.smtp_provider || "").toLowerCase();
+  if (saved === "google" || saved === "outlook" || saved === "custom") {
+    return saved;
+  }
+  const host = String(profile?.smtp_host || "").toLowerCase();
+  if (!host || host.includes("gmail") || host.includes("google")) {
+    return "google";
+  }
+  if (host.includes("office365") || host.includes("outlook")) {
+    return "outlook";
+  }
+  return "custom";
+}
 
 const BULK_SEND_EMAIL_PREFERENCE_KEY = "proofpass:bulk-send-certificates";
 const ROLE_SEND_EMAIL_PREFERENCE_KEY = "proofpass:role-send-certificates";
@@ -107,11 +127,13 @@ function readSendEmailPreference(storageKey: string, fallback = false) {
 }
 
 function createSmtpFormState(profile: Record<string, unknown> | null): SmtpFormState {
+  const provider = detectSmtpProvider(profile);
   return {
+    provider,
     enabled: Boolean(profile?.smtp_enabled),
-    secure: Boolean(profile?.smtp_secure),
-    host: String(profile?.smtp_host || ""),
-    port: String(profile?.smtp_port || 587),
+    secure: profile?.smtp_secure !== undefined ? Boolean(profile?.smtp_secure) : provider === "google",
+    host: String(profile?.smtp_host || (provider === "google" ? "smtp.gmail.com" : provider === "outlook" ? "smtp.office365.com" : "")),
+    port: String(profile?.smtp_port || (provider === "google" ? 465 : 587)),
     username: String(profile?.smtp_username || ""),
     password: "",
     fromName: String(profile?.smtp_from_name || ""),
@@ -119,6 +141,7 @@ function createSmtpFormState(profile: Record<string, unknown> | null): SmtpFormS
     replyTo: String(profile?.smtp_reply_to || ""),
     sendRegistrationEmails: Boolean(profile?.smtp_send_registration_emails),
     sendCertificateEmails: Boolean(profile?.smtp_send_certificate_emails),
+    autoAiEmails: profile?.smtp_auto_ai_emails !== undefined ? Boolean(profile?.smtp_auto_ai_emails) : true,
   };
 }
 
@@ -302,11 +325,6 @@ export function CertificatesClient({
     [previewTemplateId, templates],
   );
 
-  const filteredRegistrations = useMemo(
-    () => registrations.filter((registration) => String(registration.event_id) === eventsTabEventId),
-    [eventsTabEventId, registrations],
-  );
-
   const overviewRegistrations = useMemo(
     () => (overviewEventId ? registrations.filter((r) => String(r.event_id) === overviewEventId) : []),
     [overviewEventId, registrations],
@@ -381,12 +399,6 @@ export function CertificatesClient({
   }, [certificates, events]);
 
   const smtpReady = hasSmtpConfigured(smtpConfig);
-
-  const categoryColors: Record<string, string> = {
-    winner: "badge-gold",
-    runner_up: "badge-silver",
-    participant: "badge-info",
-  };
 
   const statusColors: Record<string, string> = {
     active: "badge-success",
@@ -640,10 +652,11 @@ export function CertificatesClient({
     setSmtpMessage("");
 
     const formData = new FormData();
+    formData.set("smtpProvider", smtpForm.provider);
     if (smtpForm.enabled) formData.set("smtpEnabled", "on");
     if (smtpForm.secure) formData.set("smtpSecure", "on");
     formData.set("smtpHost", smtpForm.host);
-    formData.set("smtpPort", smtpForm.port || "587");
+    formData.set("smtpPort", smtpForm.port || (smtpForm.provider === "google" ? "465" : "587"));
     formData.set("smtpUsername", smtpForm.username);
     formData.set("smtpPassword", smtpForm.password);
     formData.set("smtpFromName", smtpForm.fromName);
@@ -651,6 +664,7 @@ export function CertificatesClient({
     formData.set("smtpReplyTo", smtpForm.replyTo);
     if (smtpForm.sendRegistrationEmails) formData.set("smtpSendRegistrationEmails", "on");
     if (smtpForm.sendCertificateEmails) formData.set("smtpSendCertificateEmails", "on");
+    if (smtpForm.autoAiEmails) formData.set("smtpAutoAiEmails", "on");
 
     const result = await saveOrganizerSmtpSettingsAction(formData);
     setSavingSmtp(false);
@@ -661,10 +675,11 @@ export function CertificatesClient({
     }
 
     const nextConfig: Record<string, unknown> = {
+      smtp_provider: smtpForm.provider,
       smtp_enabled: smtpForm.enabled,
       smtp_secure: smtpForm.secure,
       smtp_host: smtpForm.host,
-      smtp_port: Number(smtpForm.port || 587),
+      smtp_port: Number(smtpForm.port || (smtpForm.provider === "google" ? 465 : 587)),
       smtp_username: smtpForm.username,
       smtp_has_saved_password: Boolean(smtpForm.password || smtpConfig?.smtp_has_saved_password),
       smtp_from_name: smtpForm.fromName,
@@ -672,6 +687,7 @@ export function CertificatesClient({
       smtp_reply_to: smtpForm.replyTo,
       smtp_send_registration_emails: smtpForm.sendRegistrationEmails,
       smtp_send_certificate_emails: smtpForm.sendCertificateEmails,
+      smtp_auto_ai_emails: smtpForm.autoAiEmails,
     };
 
     setSmtpConfig(nextConfig);
@@ -691,18 +707,26 @@ export function CertificatesClient({
     }
   }
 
-  async function handleTestSmtp() {
+  async function handleTestSmtp(sendTestEmail = false) {
     setTestingSmtp(true);
     setSmtpMessage("");
-    const result = await testOrganizerSmtpSettingsAction();
+    const result = await testOrganizerSmtpSettingsAction(sendTestEmail);
     setTestingSmtp(false);
-    setSmtpMessage(result?.error || "SMTP connection verified.");
+    if (result?.error) {
+      setSmtpMessage(result.error);
+      return;
+    }
+    setSmtpMessage(
+      sendTestEmail
+        ? `Verification test email sent to ${result?.testedRecipient || "your inbox"}.`
+        : "SMTP connection verified.",
+    );
   }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
       <div>
-        <h1 className="text-2xl font-bold mb-2">Certificates</h1>
+        <h1 className="font-display text-2xl font-bold uppercase tracking-[0.02em] mb-2">Certificates</h1>
         <p style={{ color: "var(--muted-foreground)" }}>
           The uploaded participation PPT is now your default certificate base. Customize its placeholders and signatures, or upload your own PDF/image design.
         </p>
@@ -734,7 +758,8 @@ export function CertificatesClient({
               fontSize: "0.92rem",
               fontWeight: certTab === tab.key ? 600 : 500,
               color: certTab === tab.key ? "var(--foreground)" : "var(--muted-foreground)",
-              background: certTab === tab.key ? "rgba(88,115,255,0.12)" : "transparent",
+              background: certTab === tab.key ? "rgba(212,21,20,0.16)" : "transparent",
+              boxShadow: certTab === tab.key ? "inset 0 0 0 1px rgba(212,21,20,0.32)" : "none",
               transition: "all 0.2s ease",
               display: "inline-flex",
               alignItems: "center",
@@ -787,18 +812,18 @@ export function CertificatesClient({
                 const fee = Number(evt.registration_fee || 0);
                 const advantages = (evt.advantages as string[]) || [];
                 const catColorMap: Record<string, string> = {
-                  hackathon: "#818cf8", workshop: "#10b981", seminar: "#f59e0b",
-                  conference: "#3b82f6", competition: "#ef4444", webinar: "#8b5cf6", other: "#6b7280",
+                  hackathon: "#d41514", workshop: "#cdcbca", seminar: "#e8d48b",
+                  conference: "#cdcbca", competition: "#ef2a28", webinar: "#b9b7b6", other: "#9d9b99",
                 };
                 const catColor = catColorMap[category] || catColorMap.other;
                 const gradientMap: Record<string, string> = {
-                  hackathon: "linear-gradient(135deg, #3b82f6 0%, #1e40af 100%)",
-                  workshop: "linear-gradient(135deg, #10b981 0%, #047857 100%)",
-                  seminar: "linear-gradient(135deg, #f59e0b 0%, #b45309 100%)",
-                  conference: "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
-                  competition: "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)",
-                  webinar: "linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)",
-                  other: "linear-gradient(135deg, #6b7280 0%, #374151 100%)",
+                  hackathon: "linear-gradient(135deg, #d41514 0%, #7a0c0b 100%)",
+                  workshop: "linear-gradient(135deg, #cdcbca 0%, #4a4948 100%)",
+                  seminar: "linear-gradient(135deg, #d41514 0%, #1a1a1a 100%)",
+                  conference: "linear-gradient(135deg, #8a8887 0%, #1c1c1c 100%)",
+                  competition: "linear-gradient(135deg, #ef2a28 0%, #4a0707 100%)",
+                  webinar: "linear-gradient(135deg, #cdcbca 0%, #d41514 100%)",
+                  other: "linear-gradient(135deg, #6b6a69 0%, #080808 100%)",
                 };
                 const gradient = gradientMap[category] || gradientMap.other;
                 const eventRegs = registrations.filter((r) => String(r.event_id) === evtId);
@@ -810,8 +835,8 @@ export function CertificatesClient({
                     key={evtId}
                     style={{
                       borderRadius: "20px",
-                      border: "1px solid rgba(255,255,255,0.06)",
-                      background: "linear-gradient(180deg, rgba(14,16,32,0.95), rgba(8,10,22,0.98))",
+                      border: "1px solid rgba(205,203,202,0.12)",
+                      background: "linear-gradient(180deg, rgba(16,16,16,0.96), rgba(8,8,8,0.99))",
                       overflow: "hidden",
                       transition: "border-color 0.25s ease, box-shadow 0.25s ease",
                     }}
@@ -938,7 +963,7 @@ export function CertificatesClient({
             <div
               style={{
                 position: "fixed", inset: 0,
-                background: "rgba(3, 8, 20, 0.78)",
+                background: "rgba(8, 8, 8, 0.82)",
                 backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 zIndex: 85, padding: "24px",
@@ -971,8 +996,8 @@ export function CertificatesClient({
                     <Tag size={16} style={{ color: "var(--primary-soft)" }} />
                     <span style={{
                       padding: "3px 12px", borderRadius: "16px",
-                      background: "rgba(88,115,255,0.1)", border: "1px solid rgba(88,115,255,0.2)",
-                      fontSize: "0.72rem", fontWeight: 600, color: "var(--primary-soft)", textTransform: "capitalize",
+                      background: "rgba(212,21,20,0.12)", border: "1px solid rgba(212,21,20,0.28)",
+                      fontSize: "0.72rem", fontWeight: 600, color: "#cdcbca", textTransform: "capitalize",
                     }}>
                       {String(overviewEvent.category || "event")}
                     </span>
@@ -1076,8 +1101,8 @@ export function CertificatesClient({
                                 <td style={{ padding: "12px 14px", fontWeight: 600, fontSize: "0.88rem" }}>
                                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                                     {currentRole === "winner" && <Trophy size={15} color="#fbbf24" />}
-                                    {currentRole === "runner_up" && <Medal size={15} color="#c0c0c0" />}
-                                    {currentRole === "participant" && <Award size={15} color="#60a5fa" />}
+                                    {currentRole === "runner_up" && <Medal size={15} color="#cdcbca" />}
+                                    {currentRole === "participant" && <Award size={15} color="#d41514" />}
                                     {String(registration.full_name || "—")}
                                   </div>
                                 </td>
@@ -1092,7 +1117,7 @@ export function CertificatesClient({
                                       onClick={() => setExpandedTeam(isExpanded ? null : regId)}
                                       style={{
                                         padding: "3px 10px", borderRadius: "12px", border: "none",
-                                        background: "rgba(99,102,241,0.1)", color: "var(--primary-soft)",
+                                        background: "rgba(212,21,20,0.1)", color: "var(--primary-soft)",
                                         fontSize: "0.72rem", fontWeight: 600, cursor: "pointer",
                                         display: "inline-flex", alignItems: "center", gap: "4px",
                                       }}
@@ -1209,7 +1234,7 @@ export function CertificatesClient({
                                     }}
                                     style={{
                                       width: "44px", height: "24px", borderRadius: "12px", border: "none",
-                                      background: !isCheckedIn ? "rgba(255,255,255,0.04)" : currentRole === "participant" ? "#3b82f6" : "rgba(255,255,255,0.1)",
+                                      background: !isCheckedIn ? "rgba(255,255,255,0.04)" : currentRole === "participant" ? "#d41514" : "rgba(255,255,255,0.1)",
                                       position: "relative", cursor: isCheckedIn ? "pointer" : "not-allowed", transition: "background 0.2s ease",
                                       opacity: isCheckedIn ? 1 : 0.35,
                                     }}
@@ -1282,12 +1307,12 @@ export function CertificatesClient({
                                       }}
                                       style={{
                                         width: "30px", height: "30px", borderRadius: "8px", border: "none",
-                                        background: "rgba(88,115,255,0.1)", color: "var(--primary-soft)",
+                                        background: "rgba(212,21,20,0.12)", color: "#cdcbca",
                                         display: "inline-flex", alignItems: "center", justifyContent: "center",
                                         cursor: "pointer", transition: "background 0.2s ease",
                                       }}
-                                      onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(88,115,255,0.2)"; }}
-                                      onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(88,115,255,0.1)"; }}
+                                      onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(212,21,20,0.24)"; }}
+                                      onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(212,21,20,0.12)"; }}
                                       title="Edit name & email"
                                     >
                                       <Pencil size={14} />
@@ -1298,8 +1323,8 @@ export function CertificatesClient({
                               {/* Inline edit row */}
                               {editingRegId === regId && (
                                 <tr style={{
-                                  borderBottom: "1px solid rgba(88,115,255,0.15)",
-                                  background: "rgba(88,115,255,0.04)",
+                                  borderBottom: "1px solid rgba(212,21,20,0.22)",
+                                  background: "rgba(212,21,20,0.05)",
                                 }}>
                                   <td style={{ padding: "8px 14px" }}>
                                     <input
@@ -1309,12 +1334,12 @@ export function CertificatesClient({
                                       placeholder="Full name"
                                       style={{
                                         width: "100%", padding: "7px 10px", borderRadius: "8px",
-                                        border: "1px solid rgba(88,115,255,0.25)",
-                                        background: "rgba(255,255,255,0.04)", color: "var(--foreground)",
+                                        border: "1px solid rgba(205,203,202,0.25)",
+                                        background: "rgba(8,8,8,0.8)", color: "var(--foreground)",
                                         fontSize: "0.84rem", outline: "none",
                                       }}
-                                      onFocus={(e) => { e.currentTarget.style.borderColor = "rgba(88,115,255,0.5)"; }}
-                                      onBlur={(e) => { e.currentTarget.style.borderColor = "rgba(88,115,255,0.25)"; }}
+                                      onFocus={(e) => { e.currentTarget.style.borderColor = "rgba(212,21,20,0.65)"; }}
+                                      onBlur={(e) => { e.currentTarget.style.borderColor = "rgba(205,203,202,0.25)"; }}
                                     />
                                   </td>
                                   <td style={{ padding: "8px 14px" }}>
@@ -1325,12 +1350,12 @@ export function CertificatesClient({
                                       placeholder="Email"
                                       style={{
                                         width: "100%", padding: "7px 10px", borderRadius: "8px",
-                                        border: "1px solid rgba(88,115,255,0.25)",
-                                        background: "rgba(255,255,255,0.04)", color: "var(--foreground)",
+                                        border: "1px solid rgba(205,203,202,0.25)",
+                                        background: "rgba(8,8,8,0.8)", color: "var(--foreground)",
                                         fontSize: "0.84rem", outline: "none",
                                       }}
-                                      onFocus={(e) => { e.currentTarget.style.borderColor = "rgba(88,115,255,0.5)"; }}
-                                      onBlur={(e) => { e.currentTarget.style.borderColor = "rgba(88,115,255,0.25)"; }}
+                                      onFocus={(e) => { e.currentTarget.style.borderColor = "rgba(212,21,20,0.65)"; }}
+                                      onBlur={(e) => { e.currentTarget.style.borderColor = "rgba(205,203,202,0.25)"; }}
                                     />
                                   </td>
                                   <td colSpan={6} style={{ padding: "8px 14px", fontSize: "0.72rem", color: "var(--muted-foreground)" }}>
@@ -1342,7 +1367,7 @@ export function CertificatesClient({
                               {isExpanded && teamMembers.length > 0 && teamMembers.map((member, mIdx) => (
                                 <tr key={`${regId}-m${mIdx}`} style={{
                                   borderBottom: "1px solid rgba(255,255,255,0.03)",
-                                  background: "rgba(99,102,241,0.03)",
+                                  background: "rgba(212,21,20,0.03)",
                                 }}>
                                   <td style={{ padding: "8px 14px 8px 38px", fontSize: "0.82rem", color: "var(--muted-foreground)" }}>
                                     <span style={{ marginRight: "6px", opacity: 0.5 }}>└</span>
@@ -1391,8 +1416,8 @@ export function CertificatesClient({
                       <div
                         style={{
                           borderRadius: "16px",
-                          border: "1px solid rgba(88,115,255,0.15)",
-                          background: "linear-gradient(180deg, rgba(88,115,255,0.04), rgba(8,10,22,0.5))",
+                          border: "1px solid rgba(205,203,202,0.16)",
+                          background: "linear-gradient(180deg, rgba(20,20,20,0.92), rgba(8,8,8,0.96))",
                           padding: "24px",
                         }}
                       >
@@ -1463,12 +1488,12 @@ export function CertificatesClient({
                           <div style={{
                             padding: "14px",
                             borderRadius: "12px",
-                            border: "1px solid rgba(59,130,246,0.15)",
-                            background: "rgba(59,130,246,0.04)",
+                            border: "1px solid rgba(212,21,20,0.28)",
+                            background: "rgba(212,21,20,0.06)",
                           }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
-                              <Award size={15} color="#3b82f6" />
-                              <span style={{ fontWeight: 600, fontSize: "0.85rem", color: "#3b82f6" }}>Participant Template</span>
+                              <Award size={15} color="#d41514" />
+                              <span style={{ fontWeight: 600, fontSize: "0.85rem", color: "#d41514" }}>Participant Template</span>
                               <span style={{ fontSize: "0.72rem", color: "var(--muted-foreground)", marginLeft: "auto" }}>
                                 {overviewRegistrations.length - (winnerId ? 1 : 0) - (runnerId ? 1 : 0)} assigned
                               </span>
@@ -1585,8 +1610,8 @@ export function CertificatesClient({
                       key={template.id}
                       style={{
                         padding: "12px",
-                        background: selected ? "rgba(88,115,255,0.08)" : "rgba(255,255,255,0.02)",
-                        border: selected ? "1px solid rgba(143,220,255,0.34)" : "1px solid rgba(255,255,255,0.08)",
+                        background: selected ? "rgba(212,21,20,0.1)" : "rgba(255,255,255,0.02)",
+                        border: selected ? "1px solid rgba(212,21,20,0.45)" : "1px solid rgba(205,203,202,0.1)",
                         borderRadius: "18px",
                         minHeight: "286px",
                         display: "flex",
@@ -1613,7 +1638,7 @@ export function CertificatesClient({
                                 : template.label}
                           </div>
                         </div>
-                        {selected ? <CheckCircle2 size={18} color="#8fdcff" /> : null}
+                        {selected ? <CheckCircle2 size={18} color="#cdcbca" /> : null}
                       </div>
                       <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
                         <button type="button" onClick={() => setSelectedTemplateId(template.id)} className={selected ? "btn-primary" : "btn-secondary"} style={{ flex: 1, padding: "8px 12px", fontSize: "0.8rem" }}>
@@ -1729,8 +1754,8 @@ export function CertificatesClient({
             ) : (
               groupedCertificates.map(([eid, group]) => {
                   const catColorMap: Record<string, string> = {
-                    hackathon: "#818cf8", workshop: "#10b981", seminar: "#f59e0b",
-                    conference: "#3b82f6", competition: "#ef4444", webinar: "#8b5cf6", other: "#6b7280",
+                    hackathon: "#d41514", workshop: "#cdcbca", seminar: "#e8d48b",
+                    conference: "#cdcbca", competition: "#ef2a28", webinar: "#b9b7b6", other: "#9d9b99",
                   };
                   const matchedEvent = events.find((e) => String(e.id) === eid);
                   const evtCategory = String(matchedEvent?.category || "other").toLowerCase();
@@ -1862,9 +1887,9 @@ export function CertificatesClient({
                                           width: "28px",
                                           height: "28px",
                                           borderRadius: "999px",
-                                          border: "1px solid rgba(88,115,255,0.24)",
-                                          background: "rgba(88,115,255,0.08)",
-                                          color: "var(--primary-soft)",
+                                          border: "1px solid rgba(212,21,20,0.35)",
+                                          background: "rgba(212,21,20,0.1)",
+                                          color: "#cdcbca",
                                           display: "inline-flex",
                                           alignItems: "center",
                                           justifyContent: "center",
@@ -1881,9 +1906,9 @@ export function CertificatesClient({
                                     const cat = String(certificate.category || "participant");
                                     const isWinner = cat === "winner";
                                     const isRunner = cat === "runner_up";
-                                    const iconColor = isWinner ? "#fbbf24" : isRunner ? "#c0c0c0" : "#60a5fa";
-                                    const bgColor = isWinner ? "rgba(251,191,36,0.10)" : isRunner ? "rgba(192,192,192,0.10)" : "rgba(96,165,250,0.10)";
-                                    const borderColor = isWinner ? "rgba(251,191,36,0.25)" : isRunner ? "rgba(192,192,192,0.25)" : "rgba(96,165,250,0.25)";
+                                    const iconColor = isWinner ? "#fbbf24" : isRunner ? "#cdcbca" : "#d41514";
+                                    const bgColor = isWinner ? "rgba(251,191,36,0.10)" : isRunner ? "rgba(205,203,202,0.10)" : "rgba(212,21,20,0.12)";
+                                    const borderColor = isWinner ? "rgba(251,191,36,0.25)" : isRunner ? "rgba(205,203,202,0.28)" : "rgba(212,21,20,0.3)";
                                     const label = isWinner ? "Winner" : isRunner ? "Runner Up" : "Participant";
                                     return (
                                       <div style={{
@@ -1972,7 +1997,7 @@ export function CertificatesClient({
       )}
 
       {smtpModalOpen ? (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(3, 8, 20, 0.74)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 85, padding: "24px" }} onClick={() => setSmtpModalOpen(false)}>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(8, 8, 8, 0.8)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 85, padding: "24px" }} onClick={() => setSmtpModalOpen(false)}>
           <div className="glass-card" style={{ width: "min(820px, 100%)", maxHeight: "92vh", overflow: "auto", padding: "24px" }} onClick={(event) => event.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", marginBottom: "16px" }}>
               <div>
@@ -1986,6 +2011,86 @@ export function CertificatesClient({
               </button>
             </div>
 
+            <div style={{ marginBottom: "16px" }}>
+              <label style={{ display: "block", marginBottom: "8px", fontSize: "0.8rem", color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                SMTP Provider Preset
+              </label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "10px" }}>
+                {[
+                  { id: "google" as const, title: "Google / Gmail", hint: "smtp.gmail.com · 465 / 587" },
+                  { id: "outlook" as const, title: "Outlook / M365", hint: "smtp.office365.com · 587" },
+                  { id: "custom" as const, title: "Custom SMTP", hint: "Custom mail server" },
+                ].map((option) => {
+                  const active = smtpForm.provider === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() =>
+                        setSmtpForm((current) => {
+                          if (option.id === "google") {
+                            return {
+                              ...current,
+                              provider: "google",
+                              host: "smtp.gmail.com",
+                              port: "465",
+                              secure: true,
+                              fromEmail: current.fromEmail || current.username,
+                            };
+                          }
+                          if (option.id === "outlook") {
+                            return {
+                              ...current,
+                              provider: "outlook",
+                              host: "smtp.office365.com",
+                              port: "587",
+                              secure: false,
+                            };
+                          }
+                          return {
+                            ...current,
+                            provider: "custom",
+                            host: current.host === "smtp.gmail.com" || current.host === "smtp.office365.com" ? "" : current.host,
+                            port: "587",
+                            secure: false,
+                          };
+                        })
+                      }
+                      style={{
+                        textAlign: "left",
+                        padding: "10px 12px",
+                        borderRadius: "10px",
+                        border: active ? "1px solid #D41514" : "1px solid rgba(205, 203, 202, 0.16)",
+                        background: active ? "rgba(212, 21, 20, 0.12)" : "rgba(255, 255, 255, 0.02)",
+                        color: "#CDCBCA",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontSize: "0.88rem", color: active ? "#FFFFFF" : "#CDCBCA" }}>{option.title}</div>
+                      <div style={{ fontSize: "0.74rem", color: "rgba(205, 203, 202, 0.65)", marginTop: "2px" }}>{option.hint}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {smtpForm.provider === "google" ? (
+              <div
+                style={{
+                  marginBottom: "16px",
+                  padding: "11px 13px",
+                  borderRadius: "10px",
+                  border: "1px solid rgba(212, 21, 20, 0.35)",
+                  background: "rgba(212, 21, 20, 0.08)",
+                  fontSize: "0.82rem",
+                  lineHeight: 1.5,
+                  color: "rgba(205, 203, 202, 0.9)",
+                }}
+              >
+                <strong style={{ color: "#FFFFFF" }}>Google App Password Required:</strong> Turn on 2-Step Verification in your Google Account and generate a 16-character App Password (spaces are stripped automatically). Use port <strong style={{ color: "#FFFFFF" }}>465</strong> (SSL) or <strong style={{ color: "#FFFFFF" }}>587</strong> (STARTTLS).
+              </div>
+            ) : null}
+
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "16px" }}>
               <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.9rem" }}>
                 <input type="checkbox" checked={smtpForm.enabled} onChange={(event) => setSmtpForm((current) => ({ ...current, enabled: event.target.checked }))} />
@@ -1993,7 +2098,7 @@ export function CertificatesClient({
               </label>
               <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.9rem" }}>
                 <input type="checkbox" checked={smtpForm.secure} onChange={(event) => setSmtpForm((current) => ({ ...current, secure: event.target.checked }))} />
-                Use secure connection
+                Use SSL/TLS connection (Port 465)
               </label>
             </div>
 
@@ -2004,18 +2109,53 @@ export function CertificatesClient({
               </div>
               <div>
                 <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "var(--muted-foreground)" }}>Port</label>
-                <input type="number" className="input-field" value={smtpForm.port} onChange={(event) => setSmtpForm((current) => ({ ...current, port: event.target.value }))} />
+                <input
+                  type="number"
+                  className="input-field"
+                  value={smtpForm.port}
+                  onChange={(event) => {
+                    const nextPort = event.target.value;
+                    const numeric = Number(nextPort);
+                    setSmtpForm((current) => ({
+                      ...current,
+                      port: nextPort,
+                      secure: numeric === 465 ? true : numeric === 587 || numeric === 25 ? false : current.secure,
+                    }));
+                  }}
+                />
               </div>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "16px" }}>
               <div>
-                <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "var(--muted-foreground)" }}>SMTP Username</label>
-                <input className="input-field" value={smtpForm.username} onChange={(event) => setSmtpForm((current) => ({ ...current, username: event.target.value }))} placeholder="mailer@yourorg.com" />
+                <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "var(--muted-foreground)" }}>
+                  {smtpForm.provider === "google" ? "Gmail Address (SMTP Username)" : "SMTP Username"}
+                </label>
+                <input
+                  className="input-field"
+                  value={smtpForm.username}
+                  onChange={(event) => {
+                    const nextUser = event.target.value;
+                    setSmtpForm((current) => ({
+                      ...current,
+                      username: nextUser,
+                      fromEmail: current.provider === "google" && (!current.fromEmail || current.fromEmail === current.username) ? nextUser : current.fromEmail,
+                    }));
+                  }}
+                  placeholder={smtpForm.provider === "google" ? "yourname@gmail.com" : "mailer@yourorg.com"}
+                />
               </div>
               <div>
-                <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "var(--muted-foreground)" }}>SMTP Password</label>
-                <input type="password" className="input-field" value={smtpForm.password} onChange={(event) => setSmtpForm((current) => ({ ...current, password: event.target.value }))} placeholder={smtpConfig?.smtp_password ? "Saved password" : "App password or mailbox password"} />
+                <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "var(--muted-foreground)" }}>
+                  {smtpForm.provider === "google" ? "Google App Password" : "SMTP Password"}
+                </label>
+                <input
+                  type="password"
+                  className="input-field"
+                  value={smtpForm.password}
+                  onChange={(event) => setSmtpForm((current) => ({ ...current, password: event.target.value }))}
+                  placeholder={smtpConfig?.smtp_has_saved_password || smtpConfig?.smtp_password ? "Saved password (leave blank to keep)" : smtpForm.provider === "google" ? "16-character App Password" : "App password or mailbox password"}
+                />
               </div>
             </div>
 
@@ -2026,7 +2166,7 @@ export function CertificatesClient({
               </div>
               <div>
                 <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "var(--muted-foreground)" }}>From Email</label>
-                <input type="email" className="input-field" value={smtpForm.fromEmail} onChange={(event) => setSmtpForm((current) => ({ ...current, fromEmail: event.target.value }))} placeholder="events@yourorg.com" />
+                <input type="email" className="input-field" value={smtpForm.fromEmail} onChange={(event) => setSmtpForm((current) => ({ ...current, fromEmail: event.target.value }))} placeholder={smtpForm.provider === "google" ? "yourname@gmail.com" : "events@yourorg.com"} />
               </div>
             </div>
 
@@ -2035,7 +2175,7 @@ export function CertificatesClient({
               <input type="email" className="input-field" value={smtpForm.replyTo} onChange={(event) => setSmtpForm((current) => ({ ...current, replyTo: event.target.value }))} placeholder="team@yourorg.com" />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "18px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
               <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.9rem" }}>
                 <input type="checkbox" checked={smtpForm.sendRegistrationEmails} onChange={(event) => setSmtpForm((current) => ({ ...current, sendRegistrationEmails: event.target.checked }))} />
                 Auto-send registration confirmations
@@ -2046,14 +2186,43 @@ export function CertificatesClient({
               </label>
             </div>
 
+            <div
+              style={{
+                marginBottom: "18px",
+                padding: "12px 14px",
+                borderRadius: "10px",
+                border: smtpForm.autoAiEmails ? "1px solid rgba(212, 21, 20, 0.42)" : "1px solid rgba(205, 203, 202, 0.14)",
+                background: "rgba(18, 18, 18, 0.72)",
+              }}
+            >
+              <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", cursor: "pointer", fontSize: "0.88rem" }}>
+                <input
+                  type="checkbox"
+                  checked={smtpForm.autoAiEmails}
+                  onChange={(event) => setSmtpForm((current) => ({ ...current, autoAiEmails: event.target.checked }))}
+                  style={{ marginTop: "3px" }}
+                />
+                <span>
+                  <strong style={{ color: "#FFFFFF" }}>Enable Google AI Automatic Email Generation (Gemini)</strong>
+                  <span style={{ display: "block", fontSize: "0.78rem", color: "var(--muted-foreground)", marginTop: "2px" }}>
+                    Automatically crafts personalized subjects and email copy with Google Gemini when dispatching certificate and registration emails.
+                  </span>
+                </span>
+              </label>
+            </div>
+
             <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
               <button type="button" onClick={() => void handleSaveSmtp()} className="btn-primary" disabled={savingSmtp}>
                 <Save size={16} />
                 {savingSmtp ? "Saving..." : pendingMailIntent ? "Save SMTP & Continue" : "Save SMTP"}
               </button>
-              <button type="button" onClick={() => void handleTestSmtp()} className="btn-secondary" disabled={testingSmtp}>
+              <button type="button" onClick={() => void handleTestSmtp(false)} className="btn-secondary" disabled={testingSmtp || savingSmtp}>
                 <Send size={16} />
                 {testingSmtp ? "Testing..." : "Test Connection"}
+              </button>
+              <button type="button" onClick={() => void handleTestSmtp(true)} className="btn-secondary" disabled={testingSmtp || savingSmtp}>
+                <Sparkles size={16} />
+                {testingSmtp ? "Sending..." : "Send Test Email"}
               </button>
             </div>
 
@@ -2067,7 +2236,7 @@ export function CertificatesClient({
       ) : null}
 
       {previewTemplate ? (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(3, 8, 20, 0.74)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 80, padding: "24px" }} onClick={() => setPreviewTemplateId(null)}>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(8, 8, 8, 0.8)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 80, padding: "24px" }} onClick={() => setPreviewTemplateId(null)}>
           <div className="glass-card" style={{ width: "min(1120px, 100%)", padding: "22px", position: "relative" }} onClick={(event) => event.stopPropagation()}>
             <button type="button" onClick={() => setPreviewTemplateId(null)} style={{ position: "absolute", top: "18px", right: "18px", width: "36px", height: "36px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.04)", color: "var(--foreground)", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
               <X size={18} />
@@ -2089,7 +2258,7 @@ export function CertificatesClient({
       ) : null}
 
       {pendingRegenerateIntent ? (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(3, 8, 20, 0.74)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 86, padding: "24px" }} onClick={() => setPendingRegenerateIntent(null)}>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(8, 8, 8, 0.8)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 86, padding: "24px" }} onClick={() => setPendingRegenerateIntent(null)}>
           <div className="glass-card" style={{ width: "min(560px, 100%)", padding: "24px" }} onClick={(event) => event.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", marginBottom: "16px" }}>
               <div>
@@ -2120,7 +2289,7 @@ export function CertificatesClient({
       ) : null}
 
       {editorOpen ? (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(3, 8, 20, 0.74)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 90, padding: "24px" }} onClick={() => setEditorOpen(false)}>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(8, 8, 8, 0.8)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 90, padding: "24px" }} onClick={() => setEditorOpen(false)}>
           <div className="glass-card" style={{ width: "min(1280px, 100%)", maxHeight: "92vh", overflow: "auto", padding: "24px" }} onClick={(event) => event.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <div>

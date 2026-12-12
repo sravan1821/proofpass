@@ -20,6 +20,8 @@ import {
   Star,
   TextCursorInput,
   Trash2,
+  Sparkles,
+  Wand2,
 } from "lucide-react";
 import { closeFormAction, publishFormAction, saveFormAction } from "../../actions";
 import type { FieldType, FormField, FormSettings } from "@/lib/form-builder/types";
@@ -119,6 +121,45 @@ export function FormBuilderClient({
     }
   }
 
+  const [aiFieldPrompt, setAiFieldPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+
+  async function handleAddFieldsWithAi() {
+    if (!aiFieldPrompt.trim()) return;
+    setAiLoading(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/ai/generate-form", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: aiFieldPrompt,
+          eventContext: initialTitle,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || "Failed to generate fields");
+      }
+
+      if (Array.isArray(data.fields) && data.fields.length > 0) {
+        const existingLabels = new Set(fields.map((f) => f.label.toLowerCase()));
+        const toAdd = data.fields.filter((f: FormField) => !existingLabels.has(f.label.toLowerCase()));
+        const next = toAdd.length > 0 ? toAdd : data.fields;
+
+        setFields((prev) => [...prev, ...next]);
+        setSelectedFieldId(next[0]?.id || null);
+        setMsg(`✨ Added ${next.length} AI fields!`);
+        setAiFieldPrompt("");
+      }
+    } catch (err: unknown) {
+      setMsg(err instanceof Error ? err.message : "AI generation failed");
+    } finally {
+      setAiLoading(false);
+      setTimeout(() => setMsg(""), 3000);
+    }
+  }
+
   function addField(type: FieldType) {
     const newField = createDefaultField(type);
     setFields([...fields, newField]);
@@ -168,7 +209,7 @@ export function FormBuilderClient({
   return (
     <div style={{ display: "flex", gap: "20px", minHeight: "calc(100vh - 100px)" }}>
       <div style={{ flex: "1 1 60%" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", padding: "12px 16px", background: "rgba(14,21,40,0.6)", borderRadius: "12px", border: "1px solid var(--border)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", padding: "12px 16px", background: "rgba(14,14,14,0.88)", borderRadius: "12px", border: "1px solid var(--border)" }}>
           <div>
             <div className="flex items-center gap-3">
               <h2 className="font-bold">{initialTitle}</h2>
@@ -215,7 +256,7 @@ export function FormBuilderClient({
                 padding: "16px 20px",
                 borderRadius: "12px",
                 border: selectedFieldId === field.id ? "2px solid var(--primary)" : "1px solid var(--border)",
-                background: selectedFieldId === field.id ? "rgba(79,70,229,0.05)" : "rgba(14,21,40,0.4)",
+                background: selectedFieldId === field.id ? "rgba(212,21,20,0.05)" : "rgba(16,16,16,0.4)",
                 cursor: "pointer",
                 transition: "all 0.15s",
               }}
@@ -321,6 +362,54 @@ export function FormBuilderClient({
           </div>
         )}
 
+        <div
+          className="glass-card"
+          style={{
+            padding: "16px",
+            marginBottom: "16px",
+            background: "linear-gradient(135deg, rgba(212,21,20,0.08) 0%, rgba(205,203,202,0.04) 100%)",
+            border: "1px solid rgba(212,21,20,0.3)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+            <Sparkles size={16} style={{ color: "#d41514" }} />
+            <span className="font-bold text-sm" style={{ color: "#f4f2ef" }}>AI Field Assistant</span>
+          </div>
+          <p style={{ fontSize: "0.75rem", color: "var(--muted-foreground)", marginBottom: "10px", lineHeight: 1.4 }}>
+            Ask AI to generate questions (e.g. &ldquo;Add team details and t-shirt size&rdquo;)
+          </p>
+          <div style={{ display: "flex", gap: "6px" }}>
+            <input
+              type="text"
+              className="input-field"
+              placeholder="e.g. Dietary needs, T-shirt size..."
+              value={aiFieldPrompt}
+              onChange={(e) => setAiFieldPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddFieldsWithAi();
+                }
+              }}
+              style={{ fontSize: "0.8rem", padding: "6px 10px", flex: 1 }}
+            />
+            <button
+              type="button"
+              onClick={handleAddFieldsWithAi}
+              disabled={aiLoading || !aiFieldPrompt.trim()}
+              className="btn-primary"
+              style={{
+                padding: "6px 12px",
+                fontSize: "0.8rem",
+                background: "linear-gradient(135deg, #d41514 0%, #7a0c0b 100%)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {aiLoading ? "..." : "Add"}
+            </button>
+          </div>
+        </div>
+
         <div className="glass-card" style={{ padding: "20px" }}>
           <h3 className="font-bold mb-4" style={{ fontSize: "0.9rem" }}>Add Field</h3>
           {Object.entries(groups).map(([group, items]) => (
@@ -332,7 +421,7 @@ export function FormBuilderClient({
                     key={item.type}
                     onClick={() => addField(item.type)}
                     style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 10px", borderRadius: "8px", background: "transparent", border: "none", color: "var(--foreground)", cursor: "pointer", fontSize: "0.85rem", textAlign: "left", transition: "background 0.15s", width: "100%" }}
-                    className="hover:bg-[rgba(79,70,229,0.08)]"
+                    className="hover:bg-[rgba(212,21,20,0.08)]"
                   >
                     <span style={{ color: "var(--primary-soft)" }}>{renderFieldTypeIcon(item.icon)}</span>
                     {item.label}

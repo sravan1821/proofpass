@@ -69,11 +69,11 @@ function ForgotPasswordContent() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: "radial-gradient(circle at 50% 30%, rgba(79,70,229,0.12), transparent 40%), linear-gradient(180deg, #060816 0%, #070b17 42%, #091121 100%)" }}>
+    <main className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md animate-fade-in">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Reset Password</h1>
-          <p style={{ color: "var(--muted-foreground)", fontSize: "0.95rem", marginTop: "8px" }}>
+          <h1 className="font-display text-2xl font-bold uppercase tracking-[0.06em]" style={{ color: "var(--foreground)" }}>Reset Password</h1>
+          <p className="font-mono uppercase tracking-[0.14em]" style={{ color: "var(--muted-foreground)", fontSize: "0.75rem", marginTop: "8px" }}>
             {step === "email" && "Enter your email to receive a reset link"}
             {step === "sent" && "Check your email for the reset link"}
             {step === "reset" && "Set your new password"}
@@ -82,7 +82,7 @@ function ForgotPasswordContent() {
 
         <div className="glass-card" style={{ padding: "32px" }}>
           {error && (
-            <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: "10px", padding: "12px 16px", marginBottom: "20px", color: "var(--danger)", fontSize: "0.875rem" }}>
+            <div style={{ background: "rgba(212,21,20,0.12)", border: "1px solid rgba(212,21,20,0.32)", borderRadius: "10px", padding: "12px 16px", marginBottom: "20px", color: "#ff7a79", fontSize: "0.875rem" }}>
               {error}
             </div>
           )}

@@ -33,7 +33,10 @@ async function ensureIndexes() {
       await db.collection("profiles").createIndex({ auth_user_id: 1 }, { unique: true, sparse: true });
       await db.collection<PasswordResetToken>("password_reset_tokens").createIndex({ token: 1 }, { unique: true });
       await db.collection<PasswordResetToken>("password_reset_tokens").createIndex({ expires_at: 1 });
-    })();
+    })().catch((err) => {
+      indexesPromise = null;
+      throw err;
+    });
   }
 
   await indexesPromise;
@@ -43,7 +46,7 @@ export async function ensureBootstrapAdmin() {
   const bootstrapEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
   const bootstrapPassword = process.env.BOOTSTRAP_ADMIN_PASSWORD?.trim();
 
-  if (!bootstrapEmail || !bootstrapPassword) {
+  if (!bootstrapEmail || !bootstrapPassword || bootstrapEmail.includes("organizer")) {
     return;
   }
 
@@ -58,7 +61,7 @@ export async function ensureBootstrapAdmin() {
       const now = new Date().toISOString();
       const passwordHash = await hash(bootstrapPassword, 12);
 
-      let user = await authUsers.findOne({ email: bootstrapEmail });
+      const user = await authUsers.findOne({ email: bootstrapEmail });
       let authUserId: string;
 
       if (!user) {
@@ -118,7 +121,10 @@ export async function ensureBootstrapAdmin() {
           ...profilePayload,
         });
       }
-    })();
+    })().catch((err) => {
+      bootstrapAdminPromise = null;
+      throw err;
+    });
   }
 
   await bootstrapAdminPromise;
@@ -142,7 +148,8 @@ export async function findAuthUserById(id: string) {
 
 export async function verifyPassword(email: string, password: string) {
   const normalizedEmail = email.toLowerCase();
-  if (normalizedEmail === process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase()) {
+  const bootstrapEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
+  if (bootstrapEmail && normalizedEmail === bootstrapEmail && !normalizedEmail.includes("organizer")) {
     await ensureBootstrapAdmin();
   }
 

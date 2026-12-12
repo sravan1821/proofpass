@@ -382,11 +382,10 @@ class MongoClientFacade {
 
 export async function createMongoServerClient(): Promise<any> {
   try {
-    const db = await getMongoDb();
-    if (!db) return null;
+    await getMongoDb();
     return new MongoClientFacade();
   } catch (error) {
     console.error("Failed to initialize Mongo server client.", error);
-    return null;
+    return new MongoClientFacade();
   }
 }

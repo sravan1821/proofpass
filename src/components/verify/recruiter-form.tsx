@@ -27,22 +27,22 @@ export function RecruiterForm() {
       }}
     >
       <input
-        className="w-full rounded-[18px] border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500"
+        className="w-full rounded-xl border border-[#cdcbca]/16 bg-[#080808]/85 px-4 py-3 text-sm text-white outline-none transition placeholder:text-[#9d9b99] focus:border-[#d41514]"
         defaultValue="Nisha Verma"
         placeholder="Recruiter name"
       />
       <input
-        className="w-full rounded-[18px] border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500"
+        className="w-full rounded-xl border border-[#cdcbca]/16 bg-[#080808]/85 px-4 py-3 text-sm text-white outline-none transition placeholder:text-[#9d9b99] focus:border-[#d41514]"
         defaultValue="Vertex Labs"
         placeholder="Company"
       />
       <input
-        className="w-full rounded-[18px] border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500"
+        className="w-full rounded-xl border border-[#cdcbca]/16 bg-[#080808]/85 px-4 py-3 text-sm text-white outline-none transition placeholder:text-[#9d9b99] focus:border-[#d41514]"
         defaultValue="nisha@vertexlabs.example"
         placeholder="Email"
       />
       <textarea
-        className="min-h-28 w-full rounded-[18px] border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500"
+        className="min-h-28 w-full rounded-xl border border-[#cdcbca]/16 bg-[#080808]/85 px-4 py-3 text-sm text-white outline-none transition placeholder:text-[#9d9b99] focus:border-[#d41514]"
         defaultValue="Interested in the full stack engineer and product lead profiles for internship interviews."
         placeholder="Message"
       />

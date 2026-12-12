@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Mail, Send, Users, Trophy, Award, UserCheck, Eye, Copy } from "lucide-react";
+import { ExternalLink, Mail, Send, Users, Trophy, Award, UserCheck, Eye, Copy, Sparkles, Wand2, Loader2, CheckCircle2 } from "lucide-react";
 import {
   addParticipantAction,
   deleteParticipantAction,
@@ -9,6 +9,7 @@ import {
   updateEventStatusAction,
   updateParticipantCategoryAction,
   saveOverviewParticipantsAction,
+  bulkAddParticipantsAction,
 } from "../actions";
 import Link from "next/link";
 import ShareButton from "@/components/share-button";
@@ -33,10 +34,72 @@ export function EventDetailClient({ event, participants, registrations }: EventD
   const [mailAudience, setMailAudience] = useState("all");
   const [shareMsg, setShareMsg] = useState("");
 
+  // Google AI Email Copilot
+  const [aiEmailPurpose, setAiEmailPurpose] = useState("event_update");
+  const [aiEmailPrompt, setAiEmailPrompt] = useState("");
+  const [generatingAiEmail, setGeneratingAiEmail] = useState(false);
+  const [aiEmailSource, setAiEmailSource] = useState<"gemini" | "template" | null>(null);
+
   // Overview state — winner / runner selection
   const [winnerId, setWinnerId] = useState<string | null>(null);
   const [runnerId, setRunnerId] = useState<string | null>(null);
   const [savingOverview, setSavingOverview] = useState(false);
+
+  // AI Bulk Attendee Import
+  const [showAiBulkImport, setShowAiBulkImport] = useState(false);
+  const [bulkRawText, setBulkRawText] = useState("");
+  const [cleaningAi, setCleaningAi] = useState(false);
+  const [importingBulk, setImportingBulk] = useState(false);
+  const [cleanedAttendees, setCleanedAttendees] = useState<Array<{ name: string; email: string; organization?: string; category?: string; status: "valid" | "warning"; note?: string }> | null>(null);
+  const [cleanedStats, setCleanedStats] = useState<{ total: number; valid: number; corrected: number } | null>(null);
+
+  async function handleCleanAttendeesWithAi() {
+    if (!bulkRawText.trim()) return;
+    setCleaningAi(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/ai/clean-attendees", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawData: bulkRawText }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || "Failed to process attendee data");
+      }
+      setCleanedAttendees(data.attendees);
+      setCleanedStats(data.stats);
+    } catch (err: unknown) {
+      setMsg(err instanceof Error ? err.message : "Error cleaning attendee list");
+    } finally {
+      setCleaningAi(false);
+    }
+  }
+
+  async function handleConfirmBulkImport() {
+    if (!cleanedAttendees || cleanedAttendees.length === 0) return;
+    setImportingBulk(true);
+    setMsg("");
+    const result = await bulkAddParticipantsAction(
+      event.id as string,
+      cleanedAttendees.map((a) => ({
+        full_name: a.name,
+        email: a.email,
+        category: a.category || "participant",
+        achievement_detail: a.organization || null,
+      }))
+    );
+    if (result?.error) {
+      setMsg(result.error);
+    } else {
+      setMsg(`✨ Successfully imported ${result.count} participants!`);
+      setShowAiBulkImport(false);
+      setCleanedAttendees(null);
+      setCleanedStats(null);
+      setBulkRawText("");
+    }
+    setImportingBulk(false);
+  }
 
   async function handleStatusChange(status: string) {
     setLoading(true);
@@ -66,8 +129,58 @@ export function EventDetailClient({ event, participants, registrations }: EventD
     }
   }
 
+  async function handleGenerateEmailWithAi(purposeOverride?: string) {
+    const activePurpose = purposeOverride || aiEmailPurpose;
+    if (purposeOverride) {
+      setAiEmailPurpose(purposeOverride);
+    }
+    setGeneratingAiEmail(true);
+    setMsg("");
+    setAiEmailSource(null);
+    try {
+      const audienceLabel =
+        mailAudience === "paid"
+          ? "Paid registrants"
+          : mailAudience === "pending"
+            ? "Pending payment registrants"
+            : "All event registrants";
+      const res = await fetch("/api/ai/generate-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          purpose: activePurpose,
+          eventName: String(event.name || "Event"),
+          eventDate: event.start_date ? String(event.start_date) : event.event_date ? String(event.event_date) : null,
+          eventTime: event.start_time ? String(event.start_time) : null,
+          venue: event.venue ? String(event.venue) : event.location ? String(event.location) : null,
+          audience: audienceLabel,
+          customPrompt: aiEmailPrompt.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || data?.error) {
+        setMsg(data?.error || "Could not generate email draft with Google AI.");
+      } else {
+        if (data?.subject) setMailSubject(String(data.subject));
+        if (data?.body) setMailMessage(String(data.body));
+        const source = data?.source === "gemini" ? "gemini" : "template";
+        setAiEmailSource(source);
+        setMsg(
+          source === "gemini"
+            ? "Google Gemini drafted your email subject and body successfully."
+            : "Smart email draft generated successfully.",
+        );
+      }
+    } catch {
+      setMsg("Network error while contacting Google AI email generator.");
+    } finally {
+      setGeneratingAiEmail(false);
+    }
+  }
+
   async function handleSendUpdate() {
     setLoading(true);
+    setMsg("");
     const result = await sendEventUpdateEmailAction(event.id as string, mailSubject, mailMessage, mailAudience);
     if (result?.error) setMsg(result.error);
     else setMsg(`Sent update to ${result.count} registrant(s).`);
@@ -156,7 +269,7 @@ export function EventDetailClient({ event, participants, registrations }: EventD
               href={eventPageUrl}
               target="_blank"
               rel="noreferrer"
-              style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "6px 14px", borderRadius: "8px", background: "rgba(88,115,255,0.1)", border: "1px solid rgba(88,115,255,0.2)", fontSize: "0.8rem", color: "var(--primary-soft)", fontWeight: 500 }}
+              style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "6px 14px", borderRadius: "999px", background: "rgba(212,21,20,0.12)", border: "1px solid rgba(212,21,20,0.28)", fontSize: "0.8rem", color: "#f4f2ef", fontWeight: 500 }}
             >
               <ExternalLink size={14} />
               Event Page
@@ -222,7 +335,8 @@ export function EventDetailClient({ event, participants, registrations }: EventD
               fontSize: "0.88rem",
               fontWeight: activeTab === tab.key ? 600 : 500,
               color: activeTab === tab.key ? "var(--foreground)" : "var(--muted-foreground)",
-              background: activeTab === tab.key ? "rgba(88,115,255,0.12)" : "transparent",
+              background: activeTab === tab.key ? "rgba(212,21,20,0.16)" : "transparent",
+              boxShadow: activeTab === tab.key ? "inset 0 0 0 1px rgba(212,21,20,0.32)" : "none",
               transition: "all 0.2s ease",
               display: "inline-flex",
               alignItems: "center",
@@ -261,8 +375,8 @@ export function EventDetailClient({ event, participants, registrations }: EventD
 
           {/* Stats */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "14px", marginBottom: "24px" }}>
-            <div style={{ padding: "16px", borderRadius: "14px", background: "rgba(88,115,255,0.06)", border: "1px solid rgba(88,115,255,0.12)", textAlign: "center" }}>
-              <p style={{ fontSize: "1.6rem", fontWeight: 800, color: "#5873ff" }}>{registrations.length}</p>
+            <div style={{ padding: "16px", borderRadius: "14px", background: "rgba(205,203,202,0.06)", border: "1px solid rgba(205,203,202,0.16)", textAlign: "center" }}>
+              <p style={{ fontSize: "1.6rem", fontWeight: 800, color: "#cdcbca" }}>{registrations.length}</p>
               <p style={{ fontSize: "0.72rem", color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600, marginTop: "4px" }}>Total</p>
             </div>
             <div style={{ padding: "16px", borderRadius: "14px", background: "rgba(245,158,11,0.06)", border: "1px solid rgba(245,158,11,0.12)", textAlign: "center" }}>
@@ -273,8 +387,8 @@ export function EventDetailClient({ event, participants, registrations }: EventD
               <p style={{ fontSize: "1.6rem", fontWeight: 800, color: "#9ca3af" }}>{runnerId ? 1 : 0}</p>
               <p style={{ fontSize: "0.72rem", color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600, marginTop: "4px" }}>Runner-Up</p>
             </div>
-            <div style={{ padding: "16px", borderRadius: "14px", background: "rgba(79,70,229,0.06)", border: "1px solid rgba(79,70,229,0.12)", textAlign: "center" }}>
-              <p style={{ fontSize: "1.6rem", fontWeight: 800, color: "#4f46e5" }}>{Math.max(0, registrations.length - (winnerId ? 1 : 0) - (runnerId ? 1 : 0))}</p>
+            <div style={{ padding: "16px", borderRadius: "14px", background: "rgba(212,21,20,0.06)", border: "1px solid rgba(212,21,20,0.12)", textAlign: "center" }}>
+              <p style={{ fontSize: "1.6rem", fontWeight: 800, color: "#d41514" }}>{Math.max(0, registrations.length - (winnerId ? 1 : 0) - (runnerId ? 1 : 0))}</p>
               <p style={{ fontSize: "0.72rem", color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600, marginTop: "4px" }}>Participants</p>
             </div>
           </div>
@@ -300,7 +414,7 @@ export function EventDetailClient({ event, participants, registrations }: EventD
                     <th style={{ padding: "12px 16px", textAlign: "center", fontSize: "0.75rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700 }}>
                       <span className="inline-flex items-center gap-1 justify-center"><Award size={14} /> Runner</span>
                     </th>
-                    <th style={{ padding: "12px 16px", textAlign: "center", fontSize: "0.75rem", color: "#4f46e5", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700 }}>
+                    <th style={{ padding: "12px 16px", textAlign: "center", fontSize: "0.75rem", color: "#d41514", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700 }}>
                       <span className="inline-flex items-center gap-1 justify-center"><UserCheck size={14} /> Participant</span>
                     </th>
                   </tr>
@@ -369,8 +483,8 @@ export function EventDetailClient({ event, participants, registrations }: EventD
                               width: "20px",
                               height: "20px",
                               borderRadius: "50%",
-                              background: "rgba(79,70,229,0.15)",
-                              color: "#7c6eff",
+                              background: "rgba(212,21,20,0.16)",
+                              color: "#d41514",
                             }}>
                               ✓
                             </span>
@@ -391,7 +505,7 @@ export function EventDetailClient({ event, participants, registrations }: EventD
             {[
               { color: "#f59e0b", label: "Winner (1 only)" },
               { color: "#9ca3af", label: "Runner-Up (1 only)" },
-              { color: "#4f46e5", label: "Participant (auto)" },
+              { color: "#d41514", label: "Participant (auto)" },
             ].map((item) => (
               <div key={item.label} className="inline-flex items-center gap-2" style={{ fontSize: "0.78rem", color: "var(--muted-foreground)" }}>
                 <div style={{ width: "10px", height: "10px", borderRadius: "50%", background: item.color }} />
@@ -418,8 +532,8 @@ export function EventDetailClient({ event, participants, registrations }: EventD
 
           {/* Registration Stats */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "14px", marginBottom: "20px" }}>
-            <div style={{ padding: "16px", borderRadius: "14px", background: "rgba(88,115,255,0.06)", border: "1px solid rgba(88,115,255,0.12)", textAlign: "center" }}>
-              <p style={{ fontSize: "1.6rem", fontWeight: 800, color: "#5873ff" }}>{registrations.length}</p>
+            <div style={{ padding: "16px", borderRadius: "14px", background: "rgba(212,21,20,0.08)", border: "1px solid rgba(212,21,20,0.22)", textAlign: "center" }}>
+              <p style={{ fontSize: "1.6rem", fontWeight: 800, color: "#d41514" }}>{registrations.length}</p>
               <p style={{ fontSize: "0.72rem", color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600, marginTop: "4px" }}>Total Registered</p>
             </div>
             <div style={{ padding: "16px", borderRadius: "14px", background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.12)", textAlign: "center" }}>
@@ -489,13 +603,103 @@ export function EventDetailClient({ event, participants, registrations }: EventD
       {/* ══════════════════ EMAIL TAB ══════════════════ */}
       {activeTab === "email" && (
         <div className="glass-card" style={{ padding: "24px" }}>
-          <div className="inline-flex items-center gap-2" style={{ marginBottom: "14px", color: "var(--primary-soft)" }}>
-            <Mail size={18} />
-            <h2 className="text-lg font-bold" style={{ margin: 0 }}>Registrant Updates</h2>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "10px" }}>
+            <div className="inline-flex items-center gap-2" style={{ color: "var(--primary-soft)" }}>
+              <Mail size={18} />
+              <h2 className="text-lg font-bold" style={{ margin: 0 }}>Registrant Updates & Google AI Mail</h2>
+            </div>
+            {aiEmailSource ? (
+              <span
+                className="inline-flex items-center gap-1"
+                style={{
+                  fontSize: "0.75rem",
+                  padding: "4px 10px",
+                  borderRadius: "999px",
+                  background: "rgba(212, 21, 20, 0.14)",
+                  border: "1px solid rgba(212, 21, 20, 0.35)",
+                  color: "#CDCBCA",
+                }}
+              >
+                <CheckCircle2 size={12} style={{ color: "#D41514" }} />
+                {aiEmailSource === "gemini" ? "Drafted by Google Gemini" : "Smart Template Draft"}
+              </span>
+            ) : null}
           </div>
           <p style={{ color: "var(--muted-foreground)", marginBottom: "16px" }}>
-            Send schedule changes, venue notes, and event updates through your configured SMTP inbox.
+            Draft polished announcements automatically with Google Gemini or write manually, then send via your configured Google / Organizer SMTP inbox.
           </p>
+
+          <div
+            style={{
+              marginBottom: "18px",
+              padding: "16px",
+              borderRadius: "12px",
+              border: "1px solid rgba(212, 21, 20, 0.32)",
+              background: "linear-gradient(135deg, rgba(212, 21, 20, 0.08) 0%, rgba(16, 16, 16, 0.9) 100%)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap", marginBottom: "10px" }}>
+              <div className="inline-flex items-center gap-2" style={{ fontWeight: 700, fontSize: "0.9rem", color: "#FFFFFF" }}>
+                <Sparkles size={16} style={{ color: "#D41514" }} />
+                Google AI Email Copilot
+              </div>
+              <span style={{ fontSize: "0.75rem", color: "rgba(205, 203, 202, 0.7)" }}>
+                Choose a preset or enter custom instructions
+              </span>
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
+              {[
+                { id: "event_update", label: "Schedule Reminder" },
+                { id: "venue_update", label: "Venue / Link Update" },
+                { id: "checklist", label: "Pre-Event Checklist" },
+                { id: "payment_reminder", label: "Payment Reminder" },
+                { id: "certificates_ready", label: "Certificates Notice" },
+              ].map((preset) => {
+                const active = aiEmailPurpose === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={generatingAiEmail}
+                    onClick={() => void handleGenerateEmailWithAi(preset.id)}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: "999px",
+                      fontSize: "0.78rem",
+                      fontWeight: 600,
+                      cursor: generatingAiEmail ? "not-allowed" : "pointer",
+                      border: active ? "1px solid #D41514" : "1px solid rgba(205, 203, 202, 0.18)",
+                      background: active ? "rgba(212, 21, 20, 0.18)" : "rgba(255, 255, 255, 0.03)",
+                      color: active ? "#FFFFFF" : "#CDCBCA",
+                    }}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "10px", alignItems: "center" }}>
+              <input
+                value={aiEmailPrompt}
+                onChange={(e) => setAiEmailPrompt(e.target.value)}
+                className="input-field"
+                placeholder="Optional note for Google AI (e.g. Reporting starts at 8:30 AM, carry laptop & student ID)"
+              />
+              <button
+                type="button"
+                onClick={() => void handleGenerateEmailWithAi()}
+                className="btn-secondary"
+                disabled={generatingAiEmail}
+                style={{ borderColor: "rgba(212, 21, 20, 0.45)", whiteSpace: "nowrap" }}
+              >
+                {generatingAiEmail ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} style={{ color: "#D41514" }} />}
+                {generatingAiEmail ? "Generating..." : "Generate with Google AI"}
+              </button>
+            </div>
+          </div>
+
           <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: "12px", marginBottom: "12px" }}>
             <select value={mailAudience} onChange={(eventSelect) => setMailAudience(eventSelect.target.value)} className="input-field">
               <option value="all">All Registrants</option>
@@ -504,12 +708,12 @@ export function EventDetailClient({ event, participants, registrations }: EventD
             </select>
             <input value={mailSubject} onChange={(eventInput) => setMailSubject(eventInput.target.value)} className="input-field" placeholder="Email subject" />
           </div>
-          <textarea value={mailMessage} onChange={(eventInput) => setMailMessage(eventInput.target.value)} className="input-field" rows={5} placeholder="Write the update you want to send to attendees..." style={{ resize: "vertical", marginBottom: "12px" }} />
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <textarea value={mailMessage} onChange={(eventInput) => setMailMessage(eventInput.target.value)} className="input-field" rows={6} placeholder="Write or generate the update you want to send to attendees..." style={{ resize: "vertical", marginBottom: "12px" }} />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
             <span style={{ color: "var(--muted-foreground)", fontSize: "0.84rem" }}>
               {registrations.filter((registration) => registration.email).length} registrant(s) currently have email addresses on file.
             </span>
-            <button onClick={handleSendUpdate} className="btn-primary" disabled={loading || !mailSubject.trim() || !mailMessage.trim()}>
+            <button onClick={handleSendUpdate} className="btn-primary" disabled={loading || generatingAiEmail || !mailSubject.trim() || !mailMessage.trim()}>
               <Send size={16} />
               {loading ? "Sending..." : "Send Update"}
             </button>
@@ -522,13 +726,156 @@ export function EventDetailClient({ event, participants, registrations }: EventD
         <div className="glass-card" style={{ padding: "24px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
             <h2 className="text-lg font-bold">Participants ({participants.length})</h2>
-            <button onClick={() => setShowAddParticipant(true)} className="btn-primary" style={{ padding: "8px 16px", fontSize: "0.85rem" }}>
-              + Add Participant
-            </button>
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button
+                type="button"
+                onClick={() => { setShowAiBulkImport(!showAiBulkImport); setShowAddParticipant(false); }}
+                className="btn-secondary"
+                style={{
+                  padding: "8px 14px",
+                  fontSize: "0.85rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  border: "1px solid rgba(212,21,20,0.4)",
+                  background: "rgba(212,21,20,0.1)",
+                  color: "#f4f2ef",
+                }}
+              >
+                <Sparkles size={15} style={{ color: "#d41514" }} />
+                Smart AI Bulk Import
+              </button>
+              <button onClick={() => { setShowAddParticipant(true); setShowAiBulkImport(false); }} className="btn-primary" style={{ padding: "8px 16px", fontSize: "0.85rem" }}>
+                + Add Participant
+              </button>
+            </div>
           </div>
 
+          {showAiBulkImport ? (
+            <div
+              style={{
+                background: "linear-gradient(135deg, rgba(212,21,20,0.08) 0%, rgba(205,203,202,0.04) 100%)",
+                borderRadius: "14px",
+                padding: "20px",
+                marginBottom: "20px",
+                border: "1px solid rgba(212,21,20,0.25)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
+                <Wand2 size={18} style={{ color: "#d41514" }} />
+                <h3 className="font-bold text-sm" style={{ color: "#f4f2ef", margin: 0 }}>Smart AI Attendee Cleaner & Bulk Importer</h3>
+              </div>
+              <p style={{ fontSize: "0.82rem", color: "var(--muted-foreground)", marginBottom: "12px", lineHeight: 1.5 }}>
+                Paste raw lines from Excel, CSV, or Google Sheets (e.g. <code>Name, Email, Organization</code>). AI cleans formatting, detects misaligned columns, fixes capitalization, and validates emails before adding.
+              </p>
+
+              <textarea
+                className="input-field"
+                rows={4}
+                placeholder={`Alex Johnson, alex.j@example.com, Stanford University\nSARAH CONNOR, sconnor@acme.org, Acme Labs\nmichael brown | mbrown@tech.io | Developer`}
+                value={bulkRawText}
+                onChange={(e) => setBulkRawText(e.target.value)}
+                style={{ resize: "vertical", fontFamily: "monospace", fontSize: "0.82rem", marginBottom: "12px" }}
+              />
+
+              <div style={{ display: "flex", gap: "10px", alignItems: "center", marginBottom: cleanedAttendees ? "16px" : "0" }}>
+                <button
+                  type="button"
+                  onClick={handleCleanAttendeesWithAi}
+                  disabled={cleaningAi || !bulkRawText.trim()}
+                  className="btn-primary"
+                  style={{
+                    padding: "8px 16px",
+                    fontSize: "0.85rem",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: "linear-gradient(135deg, #d41514 0%, #7a0c0b 100%)",
+                  }}
+                >
+                  {cleaningAi ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" /> Cleaning Data...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={14} /> Clean & Normalize with AI
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowAiBulkImport(false); setCleanedAttendees(null); }}
+                  className="btn-secondary"
+                  style={{ padding: "8px 16px", fontSize: "0.85rem" }}
+                >
+                  Cancel
+                </button>
+              </div>
+
+              {cleanedAttendees && cleanedStats ? (
+                <div style={{ marginTop: "16px", paddingTop: "16px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                    <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                      <span className="badge badge-success">{cleanedStats.valid} valid</span>
+                      <span className="badge" style={{ background: "rgba(205,203,202,0.12)", color: "#cdcbca", border: "1px solid rgba(205,203,202,0.25)" }}>
+                        {cleanedStats.corrected} formatted / normalized
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleConfirmBulkImport}
+                      disabled={importingBulk || cleanedStats.valid === 0}
+                      className="btn-primary"
+                      style={{ padding: "8px 18px", fontSize: "0.85rem", display: "flex", alignItems: "center", gap: "6px" }}
+                    >
+                      {importingBulk ? (
+                        <>
+                          <Loader2 size={14} className="animate-spin" /> Importing...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 size={14} /> Import All {cleanedAttendees.length} Participants
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div style={{ maxHeight: "180px", overflowY: "auto", borderRadius: "8px", border: "1px solid var(--border)", background: "rgba(0,0,0,0.2)" }}>
+                    <table style={{ width: "100%", fontSize: "0.8rem", borderCollapse: "collapse" }}>
+                      <thead>
+                        <tr style={{ borderBottom: "1px solid var(--border)", background: "rgba(255,255,255,0.03)" }}>
+                          <th style={{ padding: "6px 10px", textAlign: "left" }}>Name</th>
+                          <th style={{ padding: "6px 10px", textAlign: "left" }}>Email</th>
+                          <th style={{ padding: "6px 10px", textAlign: "left" }}>Organization</th>
+                          <th style={{ padding: "6px 10px", textAlign: "left" }}>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {cleanedAttendees.map((a, idx) => (
+                          <tr key={idx} style={{ borderBottom: "1px solid rgba(255,255,255,0.02)" }}>
+                            <td style={{ padding: "6px 10px", fontWeight: 500 }}>{a.name}</td>
+                            <td style={{ padding: "6px 10px", color: "var(--muted-foreground)" }}>{a.email || "—"}</td>
+                            <td style={{ padding: "6px 10px", color: "var(--muted-foreground)" }}>{a.organization || "—"}</td>
+                            <td style={{ padding: "6px 10px" }}>
+                              {a.status === "valid" ? (
+                                <span style={{ color: "var(--success)" }}>✓ Ready</span>
+                              ) : (
+                                <span style={{ color: "var(--warning)" }}>⚠ {a.note || "Warning"}</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {showAddParticipant ? (
-            <form onSubmit={handleAddParticipant} style={{ background: "rgba(79,70,229,0.05)", borderRadius: "10px", padding: "20px", marginBottom: "16px", border: "1px solid rgba(79,70,229,0.1)" }}>
+            <form onSubmit={handleAddParticipant} style={{ background: "rgba(212,21,20,0.05)", borderRadius: "10px", padding: "20px", marginBottom: "16px", border: "1px solid rgba(212,21,20,0.1)" }}>
               <div style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1fr 2fr", gap: "12px", marginBottom: "12px" }}>
                 <input type="text" name="fullName" required className="input-field" placeholder="Full Name" />
                 <input type="email" name="email" className="input-field" placeholder="Email" />

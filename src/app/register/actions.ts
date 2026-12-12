@@ -1,6 +1,7 @@
 "use server";
 
 import { createAuthUser, findProfile, insertProfile } from "@/lib/auth/mongo";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { redirect } from "next/navigation";
 
 export async function registerOrganizerAction(formData: FormData) {
@@ -29,39 +30,51 @@ export async function registerOrganizerAction(formData: FormData) {
     return { error: "Purpose description must be at least 50 characters." };
   }
 
-  const existing = await findProfile({ email: email.toLowerCase() });
-  if (existing) {
-    return { error: "An application with this email already exists." };
+  try {
+    const existing = await findProfile({ email: email.toLowerCase() });
+    if (existing) {
+      return { error: "An application with this email already exists." };
+    }
+
+    const { user, error: authError } = await createAuthUser(email, password);
+    if (authError) {
+      return { error: authError };
+    }
+
+    if (!user) {
+      return { error: "Service unavailable. Please try again later." };
+    }
+
+    const { error: profileError } = await insertProfile({
+      auth_user_id: user.id,
+      full_name: fullName,
+      email: email.toLowerCase(),
+      role: "organizer",
+      org_name: orgName,
+      org_type: orgType,
+      org_website: orgWebsite || null,
+      phone,
+      city,
+      state: state || null,
+      country,
+      purpose,
+      approval_status: "submitted",
+    });
+
+    if (profileError) {
+      return { error: "Failed to save application: " + profileError };
+    }
+
+    redirect("/register/success");
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
+
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes("ENOTFOUND") || message.includes("querySrv")) {
+      return { error: "Cannot reach MongoDB host (DNS lookup failed). Please check MONGODB_URI in .env / .env.local." };
+    }
+    return { error: "Unable to complete registration right now. Please try again later." };
   }
-
-  const { user, error: authError } = await createAuthUser(email, password);
-  if (authError) {
-    return { error: authError };
-  }
-
-  if (!user) {
-    return { error: "Service unavailable. Please try again later." };
-  }
-
-  const { error: profileError } = await insertProfile({
-    auth_user_id: user.id,
-    full_name: fullName,
-    email: email.toLowerCase(),
-    role: "organizer",
-    org_name: orgName,
-    org_type: orgType,
-    org_website: orgWebsite || null,
-    phone,
-    city,
-    state: state || null,
-    country,
-    purpose,
-    approval_status: "submitted",
-  });
-
-  if (profileError) {
-    return { error: "Failed to save application: " + profileError };
-  }
-
-  redirect("/register/success");
 }

@@ -4,39 +4,32 @@ import {
   BadgeCheck,
   Layers3,
   ScanSearch,
-  ShieldCheck,
-  Sparkles,
   Tag,
 } from "lucide-react";
 
 import { LandingEventCard } from "@/components/landing-event-card";
+import { ProofPassLogo } from "@/components/shared/proofpass-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { QrScanner } from "@/app/verify/qr-scanner";
 import { createMongoServerClient } from "@/lib/db/mongo/server";
+import { MarketingNavbar } from "@/components/shared/marketing-navbar";
 
-const verifyHref = "/verify/active-demo-token";
-
-const navItems = [
-  { href: "/", label: "Home" },
-  { href: "/#events", label: "Events" },
-  { href: verifyHref, label: "Verify" },
-  { href: "/sign-in", label: "Login" },
-];
+const verifyHref = "/verify";
 
 const categoryColorMap: Record<string, string> = {
-  hackathon: "#818cf8", workshop: "#10b981", seminar: "#f59e0b",
-  conference: "#3b82f6", competition: "#ef4444", webinar: "#8b5cf6", other: "#6b7280",
+  hackathon: "#d41514", workshop: "#cdcbca", seminar: "#e8d48b",
+  conference: "#cdcbca", competition: "#ef2a28", webinar: "#b9b7b6", other: "#9d9b99",
 };
 
 const categoryGradientMap: Record<string, string> = {
-  hackathon: "linear-gradient(135deg, #3b82f6 0%, #1e40af 100%)",
-  workshop: "linear-gradient(135deg, #10b981 0%, #047857 100%)",
-  seminar: "linear-gradient(135deg, #f59e0b 0%, #b45309 100%)",
-  conference: "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
-  competition: "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)",
-  webinar: "linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)",
-  other: "linear-gradient(135deg, #6b7280 0%, #374151 100%)",
+  hackathon: "linear-gradient(135deg, #d41514 0%, #7a0c0b 100%)",
+  workshop: "linear-gradient(135deg, #cdcbca 0%, #4a4948 100%)",
+  seminar: "linear-gradient(135deg, #d41514 0%, #1a1a1a 100%)",
+  conference: "linear-gradient(135deg, #8a8887 0%, #1c1c1c 100%)",
+  competition: "linear-gradient(135deg, #ef2a28 0%, #4a0707 100%)",
+  webinar: "linear-gradient(135deg, #cdcbca 0%, #d41514 100%)",
+  other: "linear-gradient(135deg, #6b6a69 0%, #080808 100%)",
 };
 
 const sampleEvents = [
@@ -52,8 +45,8 @@ const sampleEvents = [
     fee: 299,
     org: "CodeCraft Society",
     advantages: ["Networking", "Internship Opportunities", "Free Lunch"],
-    gradient: "linear-gradient(135deg, #3b82f6 0%, #1e40af 100%)",
-    catColor: "#818cf8",
+    gradient: "linear-gradient(135deg, #d41514 0%, #7a0c0b 100%)",
+    catColor: "#d41514",
   },
   {
     id: "demo-2",
@@ -67,8 +60,8 @@ const sampleEvents = [
     fee: 149,
     org: "UX Design Academy",
     advantages: ["Design Toolkit", "Certificate", "Portfolio Review"],
-    gradient: "linear-gradient(135deg, #f59e0b 0%, #b45309 100%)",
-    catColor: "#f59e0b",
+    gradient: "linear-gradient(135deg, #cdcbca 0%, #4a4948 100%)",
+    catColor: "#cdcbca",
   },
   {
     id: "demo-3",
@@ -82,8 +75,8 @@ const sampleEvents = [
     fee: 0,
     org: "CloudTech Foundation",
     advantages: ["Free", "Cloud Credits", "Certificate"],
-    gradient: "linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)",
-    catColor: "#8b5cf6",
+    gradient: "linear-gradient(135deg, #1a1a1a 0%, #d41514 100%)",
+    catColor: "#ef2a28",
   },
 ];
 
@@ -171,87 +164,87 @@ export default async function LandingPage() {
 
   return (
     <main className="relative overflow-x-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(109,92,255,0.16),transparent_28%),radial-gradient(circle_at_85%_14%,rgba(168,85,247,0.12),transparent_18%),linear-gradient(180deg,rgba(255,255,255,0.03),transparent_22%)]" />
-
-      {/* ── Navbar ── */}
-      <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-8">
-        <div className="animate-hero-reveal mx-auto flex max-w-[1100px] items-center justify-between gap-4 rounded-[0.95rem] border border-white/10 bg-[rgba(7,10,19,0.86)] px-4 py-3 shadow-[0_18px_50px_rgba(0,0,0,0.28)] backdrop-blur-xl [animation-delay:80ms] [animation-fill-mode:both] sm:px-5">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-[0.8rem] border border-violet-300/20 bg-[radial-gradient(circle,rgba(193,132,252,0.95),rgba(109,92,255,0.28)_45%,rgba(255,255,255,0.04)_70%)] shadow-[0_0_18px_rgba(168,85,247,0.35)]">
-              <ShieldCheck className="h-4 w-4 text-white" />
-            </div>
-            <div className="hidden sm:block">
-              <p className="text-[0.62rem] uppercase tracking-[0.28em] text-[color:var(--muted-foreground)]">ProofPass</p>
-              <p className="text-[0.78rem] font-medium text-white">Verified talent passport</p>
-            </div>
-          </Link>
-
-          <nav className="hidden items-center gap-8 text-[0.92rem] text-[color:var(--muted-foreground)] lg:flex">
-            {navItems.map((item) => (
-              <Link key={item.href} href={item.href} className="transition hover:text-white">
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <Link href="/sign-in" className="hidden text-[0.9rem] text-[color:var(--muted-foreground)] transition hover:text-white md:inline-flex">
-              Sign In
-            </Link>
-            <Link
-              href="/register"
-              className={cn(
-                buttonVariants({ size: "sm" }),
-                "h-10 rounded-[0.7rem] border border-violet-300/18 bg-[linear-gradient(180deg,#8660f5,#6d5cff)] px-4 text-[0.88rem] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]",
-              )}
-            >
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </header>
+      <MarketingNavbar />
 
       <div className="h-24 sm:h-28" />
 
       {/* ── Hero Section ── */}
-      <section className="mx-auto max-w-7xl px-5 pb-10 pt-8 text-center sm:px-6 sm:pt-10 lg:px-8 lg:pb-14 lg:pt-12">
-        <div className="mx-auto max-w-3xl">
-          <div className="animate-hero-reveal inline-flex items-center gap-2 rounded-full border border-violet-300/16 bg-violet-400/10 px-4 py-2 text-[0.72rem] font-medium uppercase tracking-[0.24em] text-violet-100 [animation-delay:120ms] [animation-fill-mode:both]">
-            <Sparkles className="h-3.5 w-3.5" />
-            Trusted Event Credential Infrastructure
+      <section className="relative mx-auto max-w-7xl px-5 pb-10 pt-2 sm:px-6 lg:px-8 lg:pb-14">
+        <div className="relative grid min-h-[calc(100vh-8.5rem)] items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-4">
+          <div className="relative z-10 flex flex-col justify-center">
+            {/* Top-left vertical crimson line + 4-line stacked mono label */}
+            <div className="animate-hero-reveal flex items-stretch gap-3.5 [animation-delay:60ms] [animation-fill-mode:both]">
+              <span className="w-[2px] shrink-0 bg-[#d41514] shadow-[0_0_12px_rgba(212,21,20,0.85)]" />
+              <div className="font-mono flex flex-col justify-between text-[0.66rem] uppercase leading-[1.55] tracking-[0.28em] text-[#cdcbca]/85">
+                <span>Effort</span>
+                <span>Earned</span>
+                <span>Merit</span>
+                <span>Sealed</span>
+              </div>
+            </div>
+
+            <h1 className="animate-hero-reveal font-display mt-8 text-[clamp(2.55rem,6.3vw,5.45rem)] font-bold uppercase leading-[0.94] tracking-[0.02em] text-white [animation-delay:140ms] [animation-fill-mode:both]">
+              Proof
+              <br />
+              <span className="text-[#d41514] drop-shadow-[0_0_28px_rgba(212,21,20,0.45)]">Outlives</span>
+              <br />
+              Applause
+            </h1>
+
+            <p className="animate-hero-reveal font-mono mt-7 max-w-md text-[0.76rem] uppercase leading-[1.85] tracking-[0.24em] text-[#cdcbca]/75 [animation-delay:220ms] [animation-fill-mode:both]">
+              Unforgeable credentials forged for
+              <br />
+              every milestone you earn
+            </p>
+
+            <div className="animate-hero-reveal mt-9 flex flex-col items-start gap-4 [animation-delay:300ms] [animation-fill-mode:both] sm:flex-row sm:items-center">
+              <Link
+                href="/register"
+                className="hero-cta-pill h-12 px-7 font-mono text-[0.75rem] font-medium uppercase tracking-[0.24em]"
+              >
+                <span>Explore now</span>
+                <ArrowRight className="h-4 w-4 text-[#d41514] transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
+              <Link
+                href={verifyHref}
+                className="inline-flex h-12 items-center gap-2.5 rounded-full border border-[#cdcbca]/20 bg-[#080808]/75 px-5 font-mono text-[0.73rem] font-medium uppercase tracking-[0.18em] text-[#cdcbca] transition hover:border-[#cdcbca]/55 hover:text-white"
+              >
+                <ScanSearch className="h-4 w-4 text-[#d41514]" />
+                Verify a certificate
+              </Link>
+            </div>
           </div>
 
-          <h1 className="animate-hero-reveal mt-6 text-[clamp(2.5rem,6vw,4.9rem)] font-semibold leading-[0.96] tracking-[-0.055em] text-white [animation-delay:180ms] [animation-fill-mode:both]">
-            Every Certificate <span className="text-transparent bg-[linear-gradient(120deg,#ffffff,#9bcfff_45%,#5b7cff)] bg-clip-text">Verified.</span>
-            <br />
-            Every Achievement <span className="text-transparent bg-[linear-gradient(120deg,#ffd28d,#ff8da1_42%,#b794f6)] bg-clip-text">Recognized.</span>
-          </h1>
-
-          <p className="animate-hero-reveal mx-auto mt-6 max-w-2xl text-[1.02rem] leading-8 text-[color:var(--muted-foreground)] [animation-delay:240ms] [animation-fill-mode:both]">
-            Browse verified events from trusted organizers. Register, pay, and get your credentials.
-          </p>
-
-          <div className="animate-hero-reveal mt-8 flex flex-col items-center justify-center gap-4 [animation-delay:300ms] [animation-fill-mode:both] sm:flex-row">
-            <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-[0.85rem] px-7 text-[0.96rem]")}>
-              Register as Organizer
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href={verifyHref}
-              className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "h-12 rounded-[0.85rem] border-white/12 bg-white/[0.05] px-7 text-[0.96rem]")}
-            >
-              <ScanSearch className="h-4 w-4" />
-              Verify a Certificate
-            </Link>
+          {/* Right Hero Cybernetic Centerpiece */}
+          <div className="relative flex min-h-[340px] items-center justify-center sm:min-h-[420px] lg:min-h-[540px]">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_56%_46%,rgba(212,21,20,0.28),rgba(212,21,20,0.06)_38%,transparent_66%)]" />
+            <div className="hero-orbit-ring h-[310px] w-[310px] sm:h-[410px] sm:w-[410px] lg:h-[500px] lg:w-[500px]" />
+            <div className="hero-orbit-ring h-[360px] w-[360px] opacity-35 sm:h-[470px] sm:w-[470px] lg:h-[580px] lg:w-[580px]" />
+            <div className="animate-gentle-float relative z-10 flex w-full max-w-[490px] items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/hero-cyber.jpg"
+                alt="Futuristic obsidian and crimson cybernetic credential sculpture"
+                className="hero-cyber-mask h-auto w-full select-none object-contain mix-blend-lighten drop-shadow-[0_0_50px_rgba(212,21,20,0.22)]"
+              />
+            </div>
           </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#cdcbca]/12 pt-5 font-mono text-[0.68rem] uppercase tracking-[0.34em] text-[#cdcbca]/70">
+          <span>Issue</span>
+          <span className="text-[#d41514]/70">|</span>
+          <span>Verify</span>
+          <span className="text-[#d41514]/70">|</span>
+          <span>Endure</span>
         </div>
       </section>
 
       {/* ── Events Grid (Static, no auto-scroll) ── */}
       <section id="events" className="w-full pb-14 sm:pb-18 lg:pb-22 scroll-mt-28">
         <div className="mx-auto max-w-3xl px-5 text-center sm:px-6 lg:px-8" style={{ marginBottom: "36px" }}>
-          <p className="text-[0.72rem] font-medium uppercase tracking-[0.3em] text-violet-100">Upcoming & Ongoing Events</p>
-          <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em] text-white sm:text-3xl">Discover & Register</h2>
+          <p className="font-mono text-[0.7rem] font-medium uppercase tracking-[0.32em] text-[#d41514]">Upcoming & Ongoing Events</p>
+          <h2 className="font-display mt-3 text-2xl font-bold uppercase tracking-[0.02em] text-white sm:text-3xl">Discover & Register</h2>
           <p className="mt-3 text-sm leading-7 text-[color:var(--muted-foreground)]">
             Browse upcoming events, register as a participant, and collect your verified credentials.
           </p>
@@ -259,10 +252,10 @@ export default async function LandingPage() {
 
         {isDemo && (
           <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8" style={{ marginBottom: "20px" }}>
-            <div style={{ padding: "12px 20px", borderRadius: "10px", background: "rgba(245,158,11,0.06)", border: "1px solid rgba(245,158,11,0.15)", display: "flex", alignItems: "center", gap: "10px" }}>
+            <div style={{ padding: "12px 20px", borderRadius: "12px", background: "rgba(212,21,20,0.06)", border: "1px solid rgba(205,203,202,0.16)", display: "flex", alignItems: "center", gap: "10px" }}>
               <span>📋</span>
-              <p style={{ fontSize: "0.8rem", color: "#f59e0b", margin: 0 }}>
-                <strong>Sample events</strong> — Create events from the organizer dashboard to see your real events here.
+              <p style={{ fontSize: "0.8rem", color: "#cdcbca", margin: 0 }}>
+                <strong style={{ color: "#ffffff" }}>Sample events</strong> — Create events from the organizer dashboard to see your real events here.
               </p>
             </div>
           </div>
@@ -279,9 +272,9 @@ export default async function LandingPage() {
         <div className="mt-8 flex justify-center">
           <Link
             href="/events"
-            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "rounded-full border-white/12 bg-white/[0.05] px-8")}
+            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "rounded-full border-[#cdcbca]/25 bg-transparent px-8 font-mono text-xs uppercase tracking-[0.2em]")}
           >
-            <Tag className="h-4 w-4" />
+            <Tag className="h-4 w-4 text-[#d41514]" />
             View All Events
           </Link>
         </div>
@@ -290,20 +283,20 @@ export default async function LandingPage() {
       {/* ── How It Works ── */}
       <section className="mx-auto max-w-7xl px-5 py-14 sm:px-6 lg:px-8 lg:py-18">
         <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="rounded-[0.85rem] border border-white/8 bg-[linear-gradient(180deg,rgba(12,14,28,0.96),rgba(8,10,20,0.98))] p-6 sm:p-8">
+          <div className="rounded-[1.1rem] border border-[#cdcbca]/14 bg-[linear-gradient(180deg,rgba(14,14,14,0.96),rgba(8,8,8,0.99))] p-6 sm:p-8">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[0.72rem] uppercase tracking-[0.3em] text-violet-100">How It Works</p>
-                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.05em] text-white">Three Steps to Verified Credentials</h2>
+                <p className="font-mono text-[0.7rem] uppercase tracking-[0.32em] text-[#d41514]">How It Works</p>
+                <h2 className="font-display mt-3 text-2xl font-bold uppercase tracking-[0.01em] text-white sm:text-3xl">Three Steps to Verified Credentials</h2>
               </div>
-              <Layers3 className="hidden h-6 w-6 text-violet-200 sm:block" />
+              <Layers3 className="hidden h-6 w-6 text-[#d41514] sm:block" />
             </div>
 
             <div className="mt-8 space-y-4">
               {steps.map((step) => (
-                <article key={step.num} className="rounded-[0.65rem] border border-white/7 bg-white/[0.03] p-5">
+                <article key={step.num} className="rounded-[0.85rem] border border-[#cdcbca]/12 bg-white/[0.02] p-5 transition hover:border-[#d41514]/35">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                    <div className="inline-flex h-12 w-12 items-center justify-center rounded-[0.7rem] border border-violet-300/18 bg-violet-400/10 font-mono text-sm font-medium text-violet-100">
+                    <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#d41514]/45 bg-[#d41514]/12 font-display text-sm font-semibold text-[#d41514]">
                       {step.num}
                     </div>
                     <div>
@@ -316,14 +309,14 @@ export default async function LandingPage() {
             </div>
           </div>
 
-          <div className="rounded-[0.85rem] border border-white/8 bg-[linear-gradient(180deg,rgba(47,22,82,0.92),rgba(10,12,22,0.98))] p-6 sm:p-8">
-            <p className="text-[0.72rem] uppercase tracking-[0.3em] text-violet-100">Trust System</p>
-            <h3 className="mt-3 text-3xl font-semibold tracking-[-0.05em] text-white">Curated approval before issuance.</h3>
-            <p className="mt-4 text-sm leading-7 text-violet-100/72">
+          <div className="rounded-[1.1rem] border border-[#d41514]/30 bg-[linear-gradient(180deg,rgba(78,10,10,0.68),rgba(8,8,8,0.98))] p-6 sm:p-8">
+            <p className="font-mono text-[0.7rem] uppercase tracking-[0.32em] text-[#cdcbca]">Trust System</p>
+            <h3 className="font-display mt-3 text-2xl font-bold uppercase tracking-[0.01em] text-white sm:text-3xl">Curated approval before issuance.</h3>
+            <p className="mt-4 text-sm leading-7 text-[#cdcbca]/80">
               Every organizer is vetted and approved before they can issue certificates. No unverified issuers, no credential fraud.
             </p>
 
-            <div className="mt-8 rounded-[0.7rem] border border-white/10 bg-black/20 p-5">
+            <div className="mt-8 rounded-[0.85rem] border border-[#cdcbca]/14 bg-[#080808]/65 p-5">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-white">Organizer approval</span>
                 <span className="rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-100">
@@ -332,8 +325,8 @@ export default async function LandingPage() {
               </div>
               <div className="mt-6 space-y-3">
                 {["Organization details submitted", "Identity reviewed", "Issuance privileges enabled"].map((item) => (
-                  <div key={item} className="flex items-center gap-3 rounded-[0.55rem] border border-white/8 bg-white/[0.04] px-4 py-3">
-                    <BadgeCheck className="h-4 w-4 text-emerald-200" />
+                  <div key={item} className="flex items-center gap-3 rounded-[0.65rem] border border-[#cdcbca]/10 bg-white/[0.03] px-4 py-3">
+                    <BadgeCheck className="h-4 w-4 text-emerald-300" />
                     <span className="text-sm text-white/88">{item}</span>
                   </div>
                 ))}
@@ -345,16 +338,16 @@ export default async function LandingPage() {
 
       {/* ── Verify Certificate ── */}
       <section className="mx-auto max-w-7xl px-5 py-14 sm:px-6 lg:px-8 lg:py-18">
-        <div className="grid gap-6 rounded-[0.85rem] border border-white/8 bg-[linear-gradient(180deg,rgba(12,14,28,0.96),rgba(8,10,20,0.98))] p-6 sm:p-8 lg:grid-cols-[0.95fr_1.05fr]">
+        <div className="grid gap-6 rounded-[1.1rem] border border-[#cdcbca]/14 bg-[linear-gradient(180deg,rgba(14,14,14,0.96),rgba(8,8,8,0.99))] p-6 sm:p-8 lg:grid-cols-[0.95fr_1.05fr]">
           <div>
-            <p className="text-[0.72rem] uppercase tracking-[0.3em] text-emerald-200">Instant Verification</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.05em] text-white">Verify Any Certificate in Seconds</h2>
+            <p className="font-mono text-[0.7rem] uppercase tracking-[0.32em] text-[#d41514]">Instant Verification</p>
+            <h2 className="font-display mt-3 text-2xl font-bold uppercase tracking-[0.01em] text-white sm:text-3xl">Verify Any Certificate in Seconds</h2>
             <p className="mt-4 text-sm leading-7 text-[color:var(--muted-foreground)]">
               Scan the QR code on any ProofPass certificate or enter the Certificate ID to instantly check its authenticity. No login required.
             </p>
 
-            <div className="mt-8 rounded-[0.7rem] border border-white/8 bg-white/[0.04] p-4">
-              <label className="text-[0.68rem] uppercase tracking-[0.22em] text-[color:var(--muted-foreground)]">
+            <div className="mt-8 rounded-[0.85rem] border border-[#cdcbca]/12 bg-white/[0.02] p-4">
+              <label className="font-mono text-[0.68rem] uppercase tracking-[0.22em] text-[#cdcbca]/80">
                 Certificate ID
               </label>
               <div className="mt-3 flex flex-col gap-3 sm:flex-row">
@@ -363,9 +356,9 @@ export default async function LandingPage() {
                   readOnly
                   value="PP-2025-TF-00001"
                   suppressHydrationWarning
-                  className="h-12 flex-1 rounded-full border border-white/8 bg-black/20 px-5 text-sm text-white outline-none"
+                  className="font-mono h-12 flex-1 rounded-full border border-[#cdcbca]/16 bg-[#080808]/90 px-5 text-sm text-[#cdcbca] outline-none"
                 />
-                <Link href={verifyHref} className={cn(buttonVariants(), "h-12 rounded-full px-6")}>
+                <Link href={verifyHref} className={cn(buttonVariants(), "h-12 rounded-full px-6 font-mono text-xs uppercase tracking-[0.18em]")}>
                   Verify
                   <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -374,8 +367,8 @@ export default async function LandingPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-[0.72fr_1.28fr]">
-            <div className="rounded-[0.7rem] border border-white/8 bg-white/[0.04] p-5">
-              <p className="text-[0.68rem] uppercase tracking-[0.22em] text-[color:var(--muted-foreground)]">
+            <div className="rounded-[0.85rem] border border-[#cdcbca]/12 bg-white/[0.02] p-5">
+              <p className="font-mono text-[0.68rem] uppercase tracking-[0.22em] text-[#cdcbca]/80">
                 QR Scanner
               </p>
               <div className="mt-4">
@@ -383,9 +376,9 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            <div className="rounded-[0.7rem] border border-white/8 bg-white/[0.04] p-5">
+            <div className="rounded-[0.85rem] border border-[#cdcbca]/12 bg-white/[0.02] p-5">
               <div className="flex items-center justify-between">
-                <p className="text-[0.68rem] uppercase tracking-[0.22em] text-[color:var(--muted-foreground)]">
+                <p className="font-mono text-[0.68rem] uppercase tracking-[0.22em] text-[#cdcbca]/80">
                   Verification Result
                 </p>
                 <span className="rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-100">
@@ -394,9 +387,9 @@ export default async function LandingPage() {
               </div>
               <div className="mt-5 space-y-3">
                 {["Unique ID matched", "Issuer approved", "Certificate status active", "QR validation completed"].map((item) => (
-                  <div key={item} className="flex items-center justify-between rounded-[0.55rem] border border-white/8 bg-black/20 px-4 py-3">
+                  <div key={item} className="flex items-center justify-between rounded-[0.65rem] border border-[#cdcbca]/10 bg-[#080808]/65 px-4 py-3">
                     <span className="text-sm text-white/88">{item}</span>
-                    <BadgeCheck className="h-4 w-4 text-emerald-200" />
+                    <BadgeCheck className="h-4 w-4 text-emerald-300" />
                   </div>
                 ))}
               </div>
@@ -407,20 +400,20 @@ export default async function LandingPage() {
 
       {/* ── CTA ── */}
       <section className="mx-auto max-w-7xl px-5 py-16 sm:px-6 lg:px-8 lg:py-22">
-        <div className="rounded-[0.85rem] border border-white/8 bg-[linear-gradient(180deg,rgba(53,24,91,0.86),rgba(14,16,31,0.96))] px-6 py-14 text-center sm:px-10">
-          <p className="text-[0.72rem] uppercase tracking-[0.3em] text-violet-100">Launch Your Credential Flow</p>
-          <h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em] text-white sm:text-5xl">
+        <div className="rounded-[1.2rem] border border-[#d41514]/30 bg-[linear-gradient(180deg,rgba(72,9,9,0.72),rgba(8,8,8,0.98))] px-6 py-14 text-center sm:px-10">
+          <p className="font-mono text-[0.7rem] uppercase tracking-[0.32em] text-[#cdcbca]">Launch Your Credential Flow</p>
+          <h2 className="font-display mt-4 text-3xl font-bold uppercase tracking-[0.01em] text-white sm:text-5xl">
             Ready to Issue Trusted Credentials?
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-[color:var(--muted-foreground)]">
             Join the platform that makes every certificate verifiable and every achievement distinguishable.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
-            <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "rounded-full px-8")}>
+            <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "rounded-full px-8 font-mono text-xs uppercase tracking-[0.18em]")}>
               Register Your Organization
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/dashboard/certificates/new" className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "rounded-full px-8")}>
+            <Link href="/dashboard/certificates/new" className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "rounded-full px-8 font-mono text-xs uppercase tracking-[0.18em]")}>
               Issue Certificate
             </Link>
           </div>
@@ -428,15 +421,13 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-white/8">
+      <footer className="border-t border-[#cdcbca]/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-8 text-sm text-[color:var(--muted-foreground)] sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05]">
-              <ShieldCheck className="h-4 w-4 text-white" />
-            </div>
+          <div className="flex items-center gap-3.5">
+            <ProofPassLogo size={44} className="shrink-0 rounded-full ring-1 ring-[#cdcbca]/25 drop-shadow-[0_0_20px_rgba(239,42,40,0.55)]" />
             <div>
-              <p className="text-[0.68rem] uppercase tracking-[0.28em] text-[color:var(--muted-foreground)]">ProofPass</p>
-              <p className="text-sm font-medium text-white">Verified talent passport</p>
+              <p className="font-display text-[0.68rem] uppercase tracking-[0.28em] text-[#e2e0df]">ProofPass</p>
+              <p className="text-sm font-semibold text-white">Where Merit Becomes Proof</p>
             </div>
           </div>
 

@@ -15,6 +15,7 @@ import {
 import { generateCertificatePdf } from "@/lib/certificates/pdf";
 import { mapCustomCertificateTemplate, CERTIFICATE_TEMPLATES, type CertificateTemplate } from "@/lib/certificates/templates";
 import { createMongoServerClient } from "@/lib/db/mongo/server";
+import { generateEmailWithAI } from "@/lib/ai/gemini";
 import { getAppBaseUrl, getOrganizerSmtpSettings, sendOrganizerEmail } from "@/lib/mail/organizer-mail";
 
 async function fileToDataUrl(file: File) {
@@ -93,11 +94,46 @@ function escapeHtml(value: unknown) {
     .replaceAll("'", "&#39;");
 }
 
+async function resolveCertificateAiCopy(params: {
+  cache?: Map<string, { subject: string; body: string }>;
+  eventName: string;
+  event?: Record<string, unknown> | null;
+  categoryLabel: string;
+  organizationName: string;
+  recipientName?: string | null;
+}) {
+  const cacheKey = `${params.eventName}::${params.categoryLabel}`;
+  const cached = params.cache?.get(cacheKey);
+  if (cached) return cached;
+
+  const generated = await generateEmailWithAI({
+    purpose: "certificate_delivery",
+    eventName: params.eventName,
+    eventDate: params.event?.start_date ? String(params.event.start_date) : null,
+    venue: params.event?.venue ? String(params.event.venue) : null,
+    organizationName: params.organizationName,
+    recipientName: params.cache ? null : params.recipientName || null,
+    recipientCategory: params.categoryLabel,
+    customPrompt: params.cache
+      ? "Begin with 'Hi there,' as the greeting and write a warm 2-3 sentence congratulations explaining that the verified ProofPass certificate PDF is attached."
+      : undefined,
+  }).catch(() => null);
+
+  if (generated) {
+    const copy = { subject: generated.subject, body: generated.body };
+    params.cache?.set(cacheKey, copy);
+    return copy;
+  }
+  return null;
+}
+
 async function sendCertificateDeliveryEmail(params: {
   organizerId: string;
   certificate: CertificateEmailRow;
   eventName?: string | null;
   event?: Record<string, unknown> | null;
+  autoAiEmails?: boolean;
+  aiCache?: Map<string, { subject: string; body: string }>;
 }) {
   const certificateId = String(params.certificate.certificate_id_display || "Certificate");
   const recipientName = String(params.certificate.recipient_name || "Participant");
@@ -122,20 +158,40 @@ async function sendCertificateDeliveryEmail(params: {
       ? "#f59e0b"
       : params.certificate.category === "runner_up"
         ? "#cbd5e1"
-        : "#5873ff";
+        : "#d41514";
 
   if (!recipientEmail) {
     return { sent: false, skipped: true, reason: "missing-email" as const };
   }
 
-  await sendOrganizerEmail({
+  let emailSubject = `Your ${categoryLabel} certificate for ${eventName}`;
+  let personalizedAiBody: string | null = null;
+  if (params.autoAiEmails) {
+    const aiCopy = await resolveCertificateAiCopy({
+      cache: params.aiCache,
+      eventName,
+      event: params.event ?? null,
+      categoryLabel,
+      organizationName: String(params.certificate.organization_name || "ProofPass"),
+      recipientName,
+    });
+    if (aiCopy) {
+      emailSubject = aiCopy.subject;
+      const baseBody = aiCopy.body.replace(/^Hi\s+there\b/i, `Hi ${recipientName}`);
+      personalizedAiBody = /^(hi|hello|dear)\b/i.test(baseBody.trim()) ? baseBody : `Hi ${recipientName},\n\n${baseBody}`;
+    }
+  }
+
+  const mailResult = await sendOrganizerEmail({
     organizerId: params.organizerId,
     to: recipientEmail,
-    subject: `Your ${categoryLabel} certificate for ${eventName}`,
-    text: `Hi ${recipientName}, your ${categoryLabel} certificate for ${eventName} is ready.\nCertificate ID: ${certificateId}\nView and verify it here: ${verificationUrl}\nA PDF certificate file is attached to this email.`,
+    subject: emailSubject,
+    text: personalizedAiBody
+      ? `${personalizedAiBody}\n\nCertificate ID: ${certificateId}\nView and verify it here: ${verificationUrl}\nA PDF certificate file is attached to this email.`
+      : `Hi ${recipientName}, your ${categoryLabel} certificate for ${eventName} is ready.\nCertificate ID: ${certificateId}\nView and verify it here: ${verificationUrl}\nA PDF certificate file is attached to this email.`,
     html: `
-      <div style="margin:0;padding:0;background:#0a1020;font-family:Segoe UI,Arial,sans-serif;color:#e7edf8;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#0a1020;background-image:radial-gradient(circle at top, rgba(88,115,255,0.14), transparent 34%);">
+      <div style="margin:0;padding:0;background:#080808;font-family:Segoe UI,Arial,sans-serif;color:#f4f2ef;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#080808;background-image:radial-gradient(circle at top, rgba(212,21,20,0.16), transparent 38%);">
           <tr>
             <td align="center" style="padding:28px 14px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:680px;">
@@ -143,10 +199,10 @@ async function sendCertificateDeliveryEmail(params: {
                   <td align="center" style="padding:0 0 18px;">
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                       <tr>
-                        <td style="width:46px;height:46px;border-radius:16px;background:#5d6df7;color:#ffffff;font-weight:800;font-size:24px;line-height:46px;text-align:center;">P</td>
+                        <td style="width:46px;height:46px;border-radius:999px;background:#d41514;color:#ffffff;font-weight:800;font-size:24px;line-height:46px;text-align:center;">P</td>
                         <td style="padding-left:12px;text-align:left;">
                           <div style="font-size:28px;font-weight:800;line-height:1;color:#ffffff;">ProofPass</div>
-                          <div style="margin-top:6px;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#8fdcff;">Credential Delivery</div>
+                          <div style="margin-top:6px;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#cdcbca;">Credential Delivery</div>
                         </td>
                       </tr>
                     </table>
@@ -154,20 +210,23 @@ async function sendCertificateDeliveryEmail(params: {
                 </tr>
 
                 <tr>
-                  <td style="border-radius:28px;overflow:hidden;border:1px solid rgba(132,153,255,0.16);background:#101629;box-shadow:0 28px 90px rgba(0,0,0,0.4);">
+                  <td style="border-radius:24px;overflow:hidden;border:1px solid rgba(205,203,202,0.16);background:#101010;box-shadow:0 28px 90px rgba(0,0,0,0.5);">
                     <div style="height:6px;background:${categoryAccent};"></div>
 
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                       <tr>
-                        <td style="padding:28px 28px 18px;border-bottom:1px solid rgba(255,255,255,0.06);">
-                          <div style="font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#8fdcff;margin-bottom:12px;">Certificate Ready</div>
-                          <div style="display:inline-block;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:12px;font-weight:800;letter-spacing:0.06em;color:${categoryAccent};margin-bottom:16px;">
+                        <td style="padding:28px 28px 18px;border-bottom:1px solid rgba(205,203,202,0.1);">
+                          <div style="font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#cdcbca;margin-bottom:12px;">Certificate Ready</div>
+                          <div style="display:inline-block;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,0.04);border:1px solid rgba(205,203,202,0.14);font-size:12px;font-weight:800;letter-spacing:0.06em;color:${categoryAccent};margin-bottom:16px;">
                             ${escapeHtml(categoryLabel)}
                           </div>
                           <h1 style="margin:0 0 14px;font-size:34px;line-height:1.08;font-weight:800;color:#ffffff;">Your certificate is ready</h1>
-                          <p style="margin:0;font-size:16px;line-height:1.7;color:#b8c4dc;">
-                            Hi ${escapeHtml(recipientName)}, your <strong style="color:#ffffff;">${escapeHtml(categoryLabel)}</strong> certificate for
-                            <strong style="color:#ffffff;"> ${escapeHtml(eventName)}</strong> has been issued. Your final personalized PDF is attached and the credential can also be verified online.
+                          <p style="margin:0;font-size:16px;line-height:1.7;color:#cdcbca;">
+                            ${
+                              personalizedAiBody
+                                ? escapeHtml(personalizedAiBody).replace(/\n/g, "<br/>")
+                                : `Hi ${escapeHtml(recipientName)}, your <strong style="color:#ffffff;">${escapeHtml(categoryLabel)}</strong> certificate for <strong style="color:#ffffff;">${escapeHtml(eventName)}</strong> has been issued. Your final personalized PDF is attached and the credential can also be verified online.`
+                            }
                           </p>
                         </td>
                       </tr>
@@ -177,16 +236,16 @@ async function sendCertificateDeliveryEmail(params: {
                           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                             <tr>
                               <td style="padding:0 0 14px;">
-                                <div style="padding:18px 20px;border-radius:20px;background:#1a2140;border:1px solid rgba(88,115,255,0.16);">
-                                  <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.16em;color:#8fdcff;margin-bottom:10px;">Certificate ID</div>
+                                <div style="padding:18px 20px;border-radius:18px;background:#141414;border:1px solid rgba(212,21,20,0.28);">
+                                  <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.16em;color:#cdcbca;margin-bottom:10px;">Certificate ID</div>
                                   <div style="font-size:18px;line-height:1.35;font-weight:800;color:#ffffff;word-break:break-word;">${escapeHtml(certificateId)}</div>
                                 </div>
                               </td>
                             </tr>
                             <tr>
                               <td style="padding:0 0 14px;">
-                                <div style="padding:18px 20px;border-radius:20px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
-                                  <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.16em;color:#8fdcff;margin-bottom:10px;">Issued By</div>
+                                <div style="padding:18px 20px;border-radius:18px;background:rgba(255,255,255,0.03);border:1px solid rgba(205,203,202,0.12);">
+                                  <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.16em;color:#cdcbca;margin-bottom:10px;">Issued By</div>
                                   <div style="font-size:18px;line-height:1.4;font-weight:700;color:#ffffff;word-break:break-word;">${escapeHtml(String(params.certificate.organization_name || "ProofPass"))}</div>
                                 </div>
                               </td>
@@ -198,7 +257,7 @@ async function sendCertificateDeliveryEmail(params: {
 
                       <tr>
                         <td align="center" style="padding:0 28px 20px;">
-                          <a href="${verificationUrl}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#5d6df7;color:#ffffff;text-decoration:none;font-size:15px;font-weight:800;">
+                          <a href="${verificationUrl}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#d41514;color:#ffffff;text-decoration:none;font-size:15px;font-weight:800;">
                             Open And Verify Certificate
                           </a>
                         </td>
@@ -206,7 +265,7 @@ async function sendCertificateDeliveryEmail(params: {
 
                       <tr>
                         <td style="padding:0 28px 24px;">
-                          <div style="padding-top:16px;border-top:1px solid rgba(255,255,255,0.08);font-size:13px;line-height:1.8;color:#90a0bf;text-align:center;">
+                          <div style="padding-top:16px;border-top:1px solid rgba(205,203,202,0.12);font-size:13px;line-height:1.8;color:#9d9b99;text-align:center;">
                             Your final certificate PDF is attached to this email.
                           </div>
                         </td>
@@ -229,6 +288,10 @@ async function sendCertificateDeliveryEmail(params: {
       },
     ],
   });
+
+  if ("error" in mailResult && mailResult.error) {
+    return { sent: false, skipped: true, reason: mailResult.error };
+  }
 
   return { sent: true, skipped: false };
 }
@@ -588,12 +651,15 @@ export async function issueCertificatesAction(eventId: string, templateId: strin
 
   const organizerSmtp = await getOrganizerSmtpSettings(user.id);
   if (sendEmail && organizerSmtp) {
+    const aiCache = organizerSmtp.autoAiEmails ? new Map<string, { subject: string; body: string }>() : undefined;
     for (const certificate of certificatesToInsert) {
       await sendCertificateDeliveryEmail({
         organizerId: user.id,
         certificate: certificate as CertificateEmailRow,
         eventName: String(event.name || "your event"),
         event,
+        autoAiEmails: organizerSmtp.autoAiEmails,
+        aiCache,
       }).catch(() => null);
     }
   }
@@ -844,12 +910,15 @@ export async function issueCertificatesByCategoryAction(
   // 8. Send emails
   const organizerSmtp = await getOrganizerSmtpSettings(user.id);
   if (sendEmail && organizerSmtp) {
+    const aiCache = organizerSmtp.autoAiEmails ? new Map<string, { subject: string; body: string }>() : undefined;
     for (const certificate of certificatesToInsert) {
       await sendCertificateDeliveryEmail({
         organizerId: user.id,
         certificate: certificate as CertificateEmailRow,
         eventName: String(event.name || "your event"),
         event,
+        autoAiEmails: organizerSmtp.autoAiEmails,
+        aiCache,
       }).catch(() => null);
     }
   }
@@ -908,6 +977,7 @@ export async function sendIssuedCertificatesAction(certificateIds: string[]) {
 
   let sentCount = 0;
   let skippedCount = 0;
+  const aiCache = organizerSmtp.autoAiEmails ? new Map<string, { subject: string; body: string }>() : undefined;
 
   for (const certificate of certificates) {
     try {
@@ -916,6 +986,8 @@ export async function sendIssuedCertificatesAction(certificateIds: string[]) {
         certificate,
         eventName: String(certificate.events?.name || ""),
         event: certificate.events ?? null,
+        autoAiEmails: organizerSmtp.autoAiEmails,
+        aiCache,
       });
 
       if (result.sent) {

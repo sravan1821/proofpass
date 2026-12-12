@@ -16,7 +16,7 @@ const contributions: TeamMember[] = [
     displayName: "Rahul Sharma",
     roleTitle: "Product Lead",
     initials: "RS",
-    accent: "#4f46e5",
+    accent: "#d41514",
     approvalStatus: "approved",
     contributionSummary: "Defined recruiter mode, certificate flow, and live demo sequence.",
   },

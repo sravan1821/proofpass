@@ -9,10 +9,10 @@ const footerLinks = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-white/8 bg-[color:var(--surface)]/92">
+    <footer className="border-t border-[#cdcbca]/10 bg-[#080808]/92">
       <div className="mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[1fr_auto] lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-[color:var(--muted-foreground)]">ProofPass</p>
+          <p className="font-display text-[11px] uppercase tracking-[0.3em] text-[#cdcbca]">ProofPass</p>
           <p className="mt-3 text-sm leading-7 text-[color:var(--muted-foreground)]">
             ProofPass v2 demo scaffold built on Next.js App Router, TypeScript, Tailwind, and shadcn-style components.
           </p>

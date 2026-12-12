@@ -7,8 +7,8 @@ export default function NotFound() {
   return (
     <AppShell>
       <section className="mx-auto flex max-w-3xl flex-col items-start px-6 py-24">
-        <p className="text-xs uppercase tracking-[0.26em] text-[color:var(--muted-foreground)]">Not found</p>
-        <h1 className="mt-4 text-5xl font-semibold text-white">The requested ProofPass page does not exist.</h1>
+        <p className="font-mono text-xs uppercase tracking-[0.28em] text-[#d41514]">Error 404 · Not found</p>
+        <h1 className="font-display mt-4 text-4xl font-bold uppercase text-white sm:text-5xl">The requested ProofPass page does not exist.</h1>
         <p className="mt-5 max-w-2xl text-base leading-8 text-[color:var(--muted-foreground)]">
           Use the seeded demo routes to review the rebuilt project: landing, dashboard, issue flow, verify, and project portfolio.
         </p>

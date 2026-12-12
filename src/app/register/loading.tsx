@@ -4,7 +4,7 @@ export default function RegisterLoading() {
       className="min-h-screen flex items-center justify-center p-4 py-12"
       style={{
         background:
-          "radial-gradient(circle at 30% 20%, rgba(79,70,229,0.15), transparent 40%), linear-gradient(180deg, #060816 0%, #070b17 42%, #091121 100%)",
+          "radial-gradient(circle at 30% 20%, rgba(212,21,20,0.15), transparent 40%), linear-gradient(180deg, #080808 0%, #0a0a0a 42%, #080808 100%)",
       }}
     >
       <div className="w-full max-w-2xl animate-fade-in">
@@ -12,8 +12,8 @@ export default function RegisterLoading() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-3">
             <div
-              className="w-10 h-10 rounded-xl animate-shimmer"
-              style={{ background: "rgba(88,115,255,0.2)" }}
+              className="w-10 h-10 rounded-full animate-shimmer"
+              style={{ background: "rgba(212,21,20,0.22)" }}
             />
             <div
               className="h-7 rounded-lg animate-shimmer"
@@ -43,7 +43,7 @@ export default function RegisterLoading() {
             className="h-4 rounded animate-shimmer"
             style={{
               width: "160px",
-              background: "rgba(143,220,255,0.08)",
+              background: "rgba(205,203,202,0.12)",
               marginBottom: "20px",
             }}
           />
@@ -68,10 +68,10 @@ export default function RegisterLoading() {
                   }}
                 />
                 <div
-                  className="h-12 rounded-2xl animate-shimmer"
+                  className="h-12 rounded-xl animate-shimmer"
                   style={{
-                    background: "rgba(10,18,34,0.84)",
-                    border: "1px solid var(--border)",
+                    background: "rgba(8,8,8,0.84)",
+                    border: "1px solid rgba(205,203,202,0.14)",
                   }}
                 />
               </div>
@@ -83,7 +83,7 @@ export default function RegisterLoading() {
             className="h-4 rounded animate-shimmer"
             style={{
               width: "180px",
-              background: "rgba(143,220,255,0.08)",
+              background: "rgba(205,203,202,0.12)",
               marginBottom: "20px",
             }}
           />
@@ -108,10 +108,10 @@ export default function RegisterLoading() {
                   }}
                 />
                 <div
-                  className="h-12 rounded-2xl animate-shimmer"
+                  className="h-12 rounded-xl animate-shimmer"
                   style={{
-                    background: "rgba(10,18,34,0.84)",
-                    border: "1px solid var(--border)",
+                    background: "rgba(8,8,8,0.84)",
+                    border: "1px solid rgba(205,203,202,0.14)",
                   }}
                 />
               </div>
@@ -122,7 +122,7 @@ export default function RegisterLoading() {
           <div
             className="h-12 rounded-full animate-shimmer"
             style={{
-              background: "linear-gradient(135deg, rgba(91,118,255,0.3), rgba(69,102,255,0.2))",
+              background: "linear-gradient(135deg, rgba(212,21,20,0.34), rgba(138,12,11,0.24))",
               marginTop: "16px",
             }}
           />

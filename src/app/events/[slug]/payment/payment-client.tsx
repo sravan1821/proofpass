@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2, CreditCard, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { confirmPaymentAction } from "../../actions";
 import Link from "next/link";
+import { ProofPassLogo } from "@/components/shared/proofpass-logo";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface PaymentPageClientProps {
@@ -37,13 +38,13 @@ export default function PaymentPageClient({ event, registration }: PaymentPageCl
   return (
     <div style={{ minHeight: "100vh" }}>
       {/* Nav */}
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: "1px solid rgba(99,102,241,0.08)", background: "var(--glass-bg)" }}>
+      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: "1px solid rgba(205,203,202,0.14)", background: "rgba(8,8,8,0.88)" }}>
         <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "14px 24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <Link href="/" className="flex items-center gap-3">
-            <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700 }}>P</div>
-            <span className="font-bold text-lg">ProofPass</span>
+            <ProofPassLogo size={36} className="shrink-0" />
+            <span className="font-display font-semibold uppercase tracking-[0.14em] text-base text-white">ProofPass</span>
           </Link>
-          <Link href={`/events/${event.slug}/register`} className="btn-secondary" style={{ padding: "8px 16px", fontSize: "0.85rem" }}>
+          <Link href={`/events/${event.slug}/register`} className="btn-secondary font-mono" style={{ padding: "8px 16px", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.12em" }}>
             <ArrowLeft size={16} />
             Back to Registration
           </Link>
@@ -59,7 +60,7 @@ export default function PaymentPageClient({ event, registration }: PaymentPageCl
           <p style={{ color: "var(--muted-foreground)", marginBottom: "28px", textAlign: "center" }}>Complete your payment for <strong>{event.name as string}</strong></p>
 
           {/* Payment Summary */}
-          <div style={{ padding: "20px", borderRadius: "12px", background: "rgba(79,70,229,0.05)", border: "1px solid rgba(79,70,229,0.1)", marginBottom: "28px" }}>
+          <div style={{ padding: "20px", borderRadius: "12px", background: "rgba(212,21,20,0.05)", border: "1px solid rgba(212,21,20,0.1)", marginBottom: "28px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
               <span style={{ fontSize: "0.875rem", color: "var(--muted-foreground)" }}>Event</span>
               <span style={{ fontSize: "0.875rem", fontWeight: 500 }}>{event.name as string}</span>
@@ -84,7 +85,7 @@ export default function PaymentPageClient({ event, registration }: PaymentPageCl
                   padding: "16px",
                   borderRadius: "12px",
                   border: paymentMethod === "upi" ? "2px solid var(--primary)" : "1px solid var(--border)",
-                  background: paymentMethod === "upi" ? "rgba(79,70,229,0.08)" : "transparent",
+                  background: paymentMethod === "upi" ? "rgba(212,21,20,0.08)" : "transparent",
                   cursor: "pointer",
                   textAlign: "center",
                   transition: "all 0.2s",
@@ -101,7 +102,7 @@ export default function PaymentPageClient({ event, registration }: PaymentPageCl
                   padding: "16px",
                   borderRadius: "12px",
                   border: paymentMethod === "card" ? "2px solid var(--primary)" : "1px solid var(--border)",
-                  background: paymentMethod === "card" ? "rgba(79,70,229,0.08)" : "transparent",
+                  background: paymentMethod === "card" ? "rgba(212,21,20,0.08)" : "transparent",
                   cursor: "pointer",
                   textAlign: "center",
                   transition: "all 0.2s",
@@ -131,7 +132,7 @@ export default function PaymentPageClient({ event, registration }: PaymentPageCl
               </div>
               <div style={{ marginTop: "16px" }}>
                 <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", marginBottom: "4px" }}>UPI ID</p>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "8px 16px", borderRadius: "8px", background: "rgba(79,70,229,0.06)", border: "1px solid rgba(79,70,229,0.12)" }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "8px 16px", borderRadius: "8px", background: "rgba(212,21,20,0.06)", border: "1px solid rgba(212,21,20,0.12)" }}>
                   <span style={{ fontWeight: 600, fontSize: "0.9rem", fontFamily: "var(--font-ibm-plex-mono), monospace" }}>{upiId}</span>
                 </div>
               </div>

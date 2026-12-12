@@ -1,8 +1,18 @@
 "use server";
 
 import { createMongoServerClient } from "@/lib/db/mongo/server";
+import { generateEmailWithAI } from "@/lib/ai/gemini";
 import { getAppBaseUrl, getOrganizerSmtpSettings, sendOrganizerEmail } from "@/lib/mail/organizer-mail";
 import { revalidatePath } from "next/cache";
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 export async function registerForEventAction(formData: FormData) {
   const supabase = await createMongoServerClient();
@@ -82,18 +92,68 @@ export async function registerForEventAction(formData: FormData) {
   const organizerSmtp = await getOrganizerSmtpSettings(String(event.organizer_id));
   if (organizerSmtp?.sendRegistrationEmails) {
     const eventUrl = `${getAppBaseUrl()}/events/${event.slug}`;
+    const eventName = String(event.name || "ProofPass Event");
+    const formattedDate = event.start_date ? new Date(String(event.start_date)).toLocaleDateString() : null;
+    const eventTime = event.event_time ? String(event.event_time) : null;
+    const venueDetails = event.venue_details ? String(event.venue_details) : null;
+
+    let subject = `Registration confirmed for ${eventName}`;
+    let aiBody: string | null = null;
+    if (organizerSmtp.autoAiEmails) {
+      const aiCopy = await generateEmailWithAI({
+        purpose: "registration_confirmation",
+        eventName,
+        eventDate: formattedDate,
+        eventTime,
+        venue: venueDetails,
+        organizationName: organizerSmtp.fromName || "ProofPass Organizer",
+        recipientName: fullName,
+      }).catch(() => null);
+      if (aiCopy) {
+        subject = aiCopy.subject;
+        aiBody = aiCopy.body;
+      }
+    }
+
+    const detailLines = [
+      formattedDate ? `Date: ${formattedDate}` : "",
+      eventTime ? `Time: ${eventTime}` : "",
+      venueDetails ? `Venue: ${venueDetails}` : "",
+    ].filter(Boolean);
+
+    const textBody = aiBody
+      ? `${aiBody}\n\n${detailLines.length > 0 ? `${detailLines.join("\n")}\n\n` : ""}View event details: ${eventUrl}`
+      : `Hi ${fullName}, your registration for ${eventName} is confirmed.${detailLines.length > 0 ? `\n\n${detailLines.join("\n")}` : ""}\n\nView event details here: ${eventUrl}`;
+
+    const introHtml = aiBody
+      ? `<p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#CDCBCA;">${escapeHtml(aiBody).replace(/\n/g, "<br/>")}</p>`
+      : `<p style="margin:0 0 12px;font-size:15px;line-height:1.7;color:#CDCBCA;">Hi ${escapeHtml(fullName)},</p><p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#CDCBCA;">Your registration for <strong style="color:#FFFFFF;">${escapeHtml(eventName)}</strong> has been confirmed.</p>`;
+
     await sendOrganizerEmail({
       organizerId: String(event.organizer_id),
       to: email,
-      subject: `Registration confirmed for ${event.name}`,
-      text: `Hi ${fullName}, your registration for ${event.name} is confirmed. View event details here: ${eventUrl}`,
+      subject,
+      text: textBody,
       html: `
-        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #111827;">
-          <h2>Registration confirmed</h2>
-          <p>Hi ${fullName},</p>
-          <p>Your registration for <strong>${event.name}</strong> has been received.</p>
-          <p>${event.start_date ? `Date: ${new Date(event.start_date).toLocaleDateString()}<br/>` : ""}${event.event_time ? `Time: ${event.event_time}<br/>` : ""}${event.venue_details ? `Venue: ${event.venue_details}` : ""}</p>
-          <p><a href="${eventUrl}">Open event page</a></p>
+        <div style="margin:0;padding:24px;background:#080808;color:#CDCBCA;font-family:Inter,Segoe UI,Arial,sans-serif;">
+          <div style="max-width:600px;margin:0 auto;background:#101010;border:1px solid rgba(205,203,202,0.16);border-top:4px solid #D41514;border-radius:16px;padding:28px;">
+            <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#D41514;font-weight:700;margin-bottom:8px;">
+              Registration Confirmed
+            </div>
+            <h2 style="margin:0 0 18px;font-size:22px;line-height:1.25;color:#FFFFFF;">${escapeHtml(eventName)}</h2>
+            ${introHtml}
+            ${
+              detailLines.length > 0
+                ? `<div style="margin:0 0 22px;padding:14px 16px;border-radius:12px;background:#161616;border:1px solid rgba(205,203,202,0.12);font-size:13px;line-height:1.8;color:#CDCBCA;">${detailLines.map((line) => escapeHtml(line)).join("<br/>")}</div>`
+                : ""
+            }
+            <a href="${eventUrl}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#D41514;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:700;">
+              Open Event Page
+            </a>
+            <div style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(205,203,202,0.12);font-size:12px;color:rgba(205,203,202,0.68);">
+              Sent via ProofPass · <strong style="color:#FFFFFF;">${escapeHtml(organizerSmtp.fromName || "ProofPass")}</strong>
+            </div>
+          </div>
         </div>
       `,
     }).catch(() => null);

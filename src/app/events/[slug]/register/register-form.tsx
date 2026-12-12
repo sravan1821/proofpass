@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Building2, CalendarDays, CheckCir
 import { useRouter } from "next/navigation";
 import { registerForEventAction } from "../../actions";
 import Link from "next/link";
+import { ProofPassLogo } from "@/components/shared/proofpass-logo";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface RegisterFormProps {
@@ -90,13 +91,13 @@ export default function RegisterForm({ event, organizer, isCompleted = false }: 
   return (
     <div style={{ minHeight: "100vh" }}>
       {/* Nav */}
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: "1px solid rgba(99,102,241,0.08)", background: "rgba(7,11,23,0.8)" }}>
+      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: "1px solid rgba(205,203,202,0.14)", background: "rgba(8,8,8,0.88)" }}>
         <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "14px 24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <Link href="/" className="flex items-center gap-3">
-            <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700 }}>P</div>
-            <span className="font-bold text-lg">ProofPass</span>
+            <ProofPassLogo size={36} className="shrink-0" />
+            <span className="font-display font-semibold uppercase tracking-[0.14em] text-base text-white">ProofPass</span>
           </Link>
-          <Link href="/events" className="btn-secondary" style={{ padding: "8px 16px", fontSize: "0.85rem" }}>
+          <Link href="/events" className="btn-secondary font-mono" style={{ padding: "8px 16px", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.12em" }}>
             <ArrowLeft size={16} />
             All Events
           </Link>
@@ -179,7 +180,7 @@ export default function RegisterForm({ event, organizer, isCompleted = false }: 
                 <div style={{
                   display: "flex", alignItems: "center", gap: "8px",
                   marginBottom: "14px", paddingBottom: "8px",
-                  borderBottom: "1px solid rgba(99,102,241,0.1)",
+                  borderBottom: "1px solid rgba(212,21,20,0.1)",
                 }}>
                   <Users size={15} style={{ color: "var(--primary-soft)" }} />
                   <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--primary-soft)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
@@ -221,10 +222,10 @@ export default function RegisterForm({ event, organizer, isCompleted = false }: 
                           padding: "12px 8px",
                           borderRadius: "12px",
                           border: teamSize === size
-                            ? "1.5px solid rgba(99,102,241,0.5)"
+                            ? "1.5px solid rgba(212,21,20,0.5)"
                             : "1px solid rgba(255,255,255,0.08)",
                           background: teamSize === size
-                            ? "rgba(99,102,241,0.12)"
+                            ? "rgba(212,21,20,0.12)"
                             : "rgba(255,255,255,0.03)",
                           color: teamSize === size ? "var(--foreground)" : "var(--muted-foreground)",
                           cursor: "pointer",
@@ -257,8 +258,8 @@ export default function RegisterForm({ event, organizer, isCompleted = false }: 
                           marginBottom: "16px",
                           padding: "16px",
                           borderRadius: "14px",
-                          border: "1px solid rgba(99,102,241,0.1)",
-                          background: "rgba(99,102,241,0.03)",
+                          border: "1px solid rgba(212,21,20,0.1)",
+                          background: "rgba(212,21,20,0.03)",
                         }}
                       >
                         <div style={{

@@ -27,38 +27,59 @@ function AdminLoginContent() {
     setError("");
     setLoading(true);
 
-    const formData = new FormData(e.currentTarget);
-    const result = await signInAction(formData);
+    try {
+      const formData = new FormData(e.currentTarget);
+      const result = await signInAction(formData);
 
-    if (result?.error) {
-      setError(result.error);
+      if (result?.error) {
+        setError(result.error);
+        setLoading(false);
+        return;
+      }
+
+      if (result?.redirectTo) {
+        window.location.assign(result.redirectTo);
+        return;
+      }
+
+      setLoading(false);
+    } catch (err) {
+      if (
+        err &&
+        typeof err === "object" &&
+        "digest" in err &&
+        String((err as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")
+      ) {
+        return;
+      }
+      setError("Unable to sign in right now. Please try again.");
       setLoading(false);
     }
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: "radial-gradient(circle at 50% 30%, rgba(220,38,38,0.1), transparent 40%), linear-gradient(180deg, #0a0606 0%, #0d0808 42%, #110a0a 100%)" }}>
+    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: "radial-gradient(circle at 50% 30%, rgba(212,21,20,0.14), transparent 44%), linear-gradient(180deg, #080808 0%, #0a0a0a 42%, #080808 100%)" }}>
       <div className="w-full max-w-md animate-fade-in">
         {/* Admin Brand */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-lg" style={{ background: "#dc2626" }}>
+            <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-[0_0_20px_rgba(212,21,20,0.45)]" style={{ background: "#d41514" }}>
               A
             </div>
-            <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
+            <h1 className="font-display text-2xl font-bold uppercase tracking-[0.06em]" style={{ color: "var(--foreground)" }}>
               Admin Console
             </h1>
           </div>
-          <p style={{ color: "var(--muted-foreground)", fontSize: "0.95rem" }}>
+          <p className="font-mono uppercase tracking-[0.16em]" style={{ color: "var(--muted-foreground)", fontSize: "0.74rem" }}>
             ProofPass Administration Portal
           </p>
         </div>
 
         {/* Login Card */}
-        <div style={{ background: "rgba(20,12,12,0.65)", backdropFilter: "blur(16px)", border: "1px solid rgba(220,38,38,0.15)", borderRadius: "16px", padding: "32px" }}>
+        <div style={{ background: "rgba(14,14,14,0.88)", backdropFilter: "blur(16px)", border: "1px solid rgba(205,203,202,0.16)", borderRadius: "18px", padding: "32px" }}>
           <form onSubmit={handleSubmit}>
             {error && (
-              <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: "10px", padding: "12px 16px", marginBottom: "20px", color: "#ef4444", fontSize: "0.875rem" }}>
+              <div style={{ background: "rgba(212,21,20,0.12)", border: "1px solid rgba(212,21,20,0.32)", borderRadius: "10px", padding: "12px 16px", marginBottom: "20px", color: "#ff7a79", fontSize: "0.875rem" }}>
                 {error}
               </div>
             )}
@@ -73,7 +94,7 @@ function AdminLoginContent() {
               <input type="password" name="password" required className="input-field" placeholder="••••••••" autoComplete="current-password" />
             </div>
 
-            <button type="submit" disabled={loading} style={{ width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px 24px", background: "#dc2626", color: "white", border: "none", borderRadius: "10px", fontWeight: 600, fontSize: "0.95rem", cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1 }}>
+            <button type="submit" disabled={loading} style={{ width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px 24px", background: "#d41514", color: "white", border: "none", borderRadius: "999px", fontWeight: 600, fontSize: "0.95rem", cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1 }}>
               {loading ? "Authenticating..." : "Access Admin Console"}
             </button>
           </form>

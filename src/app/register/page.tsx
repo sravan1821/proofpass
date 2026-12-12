@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { registerOrganizerAction } from "./actions";
 import Link from "next/link";
+import { ProofPassLogo } from "@/components/shared/proofpass-logo";
 
 const ORG_TYPES = [
   "University",
@@ -38,15 +39,15 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4 py-12" style={{ background: "radial-gradient(circle at 30% 20%, rgba(79,70,229,0.15), transparent 40%), linear-gradient(180deg, #060816 0%, #070b17 42%, #091121 100%)" }}>
+    <main className="min-h-screen flex items-center justify-center p-4 py-12">
       <div className="w-full max-w-2xl animate-fade-in">
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-lg" style={{ background: "var(--primary)" }}>P</div>
-            <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Register as Event Organizer</h1>
+            <ProofPassLogo size={46} className="shrink-0 rounded-full ring-1 ring-[#cdcbca]/25 drop-shadow-[0_0_20px_rgba(239,42,40,0.55)]" />
+            <h1 className="font-display text-2xl font-bold uppercase tracking-[0.06em]" style={{ color: "var(--foreground)" }}>Register as Event Organizer</h1>
           </div>
-          <p style={{ color: "var(--muted-foreground)", fontSize: "0.95rem" }}>
+          <p className="font-mono uppercase tracking-[0.14em]" style={{ color: "var(--muted-foreground)", fontSize: "0.75rem" }}>
             Submit your application to start issuing verified certificates
           </p>
         </div>
@@ -55,7 +56,7 @@ export default function RegisterPage() {
         <div className="glass-card" style={{ padding: "32px" }}>
           <form onSubmit={handleSubmit}>
             {error && (
-              <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: "10px", padding: "12px 16px", marginBottom: "20px", color: "var(--danger)", fontSize: "0.875rem" }}>
+              <div style={{ background: "rgba(212,21,20,0.12)", border: "1px solid rgba(212,21,20,0.32)", borderRadius: "10px", padding: "12px 16px", marginBottom: "20px", color: "#ff7a79", fontSize: "0.875rem" }}>
                 {error}
               </div>
             )}

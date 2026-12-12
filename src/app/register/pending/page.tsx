@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function RegisterPendingPage() {
   return (
-    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: "radial-gradient(circle at 50% 30%, rgba(245,158,11,0.1), transparent 40%), linear-gradient(180deg, #060816 0%, #070b17 42%, #091121 100%)" }}>
+    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: "radial-gradient(circle at 50% 30%, rgba(245,158,11,0.1), transparent 40%), linear-gradient(180deg, #080808 0%, #0a0a0a 42%, #080808 100%)" }}>
       <div className="w-full max-w-md text-center animate-fade-in">
         <div style={{ marginBottom: "24px" }}>
           <div className="inline-flex items-center justify-center" style={{ width: "80px", height: "80px", borderRadius: "50%", background: "rgba(245,158,11,0.1)", border: "2px solid rgba(245,158,11,0.3)" }}>

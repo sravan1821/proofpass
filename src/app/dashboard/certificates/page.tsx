@@ -6,6 +6,7 @@ import {
 } from "@/lib/certificates/templates";
 import { requireApprovedOrganizer } from "@/lib/auth";
 import { createMongoServerClient } from "@/lib/db/mongo/server";
+import { getPlatformSmtpSummary } from "@/lib/mail/organizer-mail";
 import { CertificatesClient } from "./certificates-client";
 
 function serialize<T>(data: T): T {
@@ -36,7 +37,7 @@ export default async function CertificatesPage() {
 
   const { data: smtpProfile } = (await supabase!
     .from("profiles")
-    .select("smtp_enabled, smtp_secure, smtp_host, smtp_port, smtp_username, smtp_password, smtp_from_name, smtp_from_email, smtp_reply_to, smtp_send_registration_emails, smtp_send_certificate_emails")
+    .select("smtp_enabled, smtp_provider, smtp_auto_ai_emails, smtp_secure, smtp_host, smtp_port, smtp_username, smtp_password, smtp_from_name, smtp_from_email, smtp_reply_to, smtp_send_registration_emails, smtp_send_certificate_emails")
     .eq("id", user.id)
     .single()) as { data: any | null };
 
@@ -62,6 +63,9 @@ export default async function CertificatesPage() {
     ...mappedCustomTemplates,
   ]);
 
+  const platformSmtp = getPlatformSmtpSummary();
+  const hasCustomSmtp = Boolean(smtpProfile?.smtp_host || smtpProfile?.smtp_username);
+
   return (
     <CertificatesClient
       events={serialize(events || [])}
@@ -70,19 +74,23 @@ export default async function CertificatesPage() {
       registrations={serialize(allRegistrations)}
       organizationName={user.orgName || "ProofPass"}
       smtpProfile={serialize(
-        smtpProfile
+        smtpProfile || platformSmtp
           ? {
-              smtp_enabled: smtpProfile.smtp_enabled,
-              smtp_secure: smtpProfile.smtp_secure,
-              smtp_host: smtpProfile.smtp_host,
-              smtp_port: smtpProfile.smtp_port,
-              smtp_username: smtpProfile.smtp_username,
-              smtp_from_name: smtpProfile.smtp_from_name,
-              smtp_from_email: smtpProfile.smtp_from_email,
-              smtp_reply_to: smtpProfile.smtp_reply_to,
-              smtp_send_registration_emails: smtpProfile.smtp_send_registration_emails,
-              smtp_send_certificate_emails: smtpProfile.smtp_send_certificate_emails,
-              smtp_has_saved_password: Boolean(smtpProfile.smtp_password),
+              smtp_enabled: smtpProfile?.smtp_enabled ?? Boolean(platformSmtp),
+              smtp_provider: smtpProfile?.smtp_provider || platformSmtp?.provider || "google",
+              smtp_auto_ai_emails: smtpProfile?.smtp_auto_ai_emails ?? true,
+              smtp_secure: smtpProfile?.smtp_secure ?? platformSmtp?.secure ?? true,
+              smtp_host: smtpProfile?.smtp_host || platformSmtp?.host || "smtp.gmail.com",
+              smtp_port: smtpProfile?.smtp_port || platformSmtp?.port || 465,
+              smtp_username: smtpProfile?.smtp_username || platformSmtp?.username || "",
+              smtp_from_name: smtpProfile?.smtp_from_name || platformSmtp?.fromName || user.orgName || "ProofPass",
+              smtp_from_email: smtpProfile?.smtp_from_email || platformSmtp?.fromEmail || "",
+              smtp_reply_to: smtpProfile?.smtp_reply_to || "",
+              smtp_send_registration_emails:
+                smtpProfile?.smtp_send_registration_emails ?? (!hasCustomSmtp && Boolean(platformSmtp)),
+              smtp_send_certificate_emails:
+                smtpProfile?.smtp_send_certificate_emails ?? (!hasCustomSmtp && Boolean(platformSmtp)),
+              smtp_has_saved_password: Boolean(smtpProfile?.smtp_password || platformSmtp),
             }
           : null,
       )}

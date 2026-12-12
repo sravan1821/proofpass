@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import { MongoClient } from "mongodb";
 import { hash } from "bcryptjs";
-import { loadEnvConfig } from "@next/env";
+import nextEnvPkg from "@next/env";
+const { loadEnvConfig } = nextEnvPkg;
 
 loadEnvConfig(process.cwd());
 

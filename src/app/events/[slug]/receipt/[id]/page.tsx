@@ -4,6 +4,7 @@ import { buildPublicUrl } from "@/lib/public-url";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ProofPassLogo } from "@/components/shared/proofpass-logo";
 import { ReceiptActions } from "./receipt-actions";
 
 export default async function ReceiptPage({
@@ -39,13 +40,13 @@ export default async function ReceiptPage({
 
   return (
     <div style={{ minHeight: "100vh" }}>
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: "1px solid rgba(99,102,241,0.08)", background: "rgba(7,11,23,0.8)" }}>
+      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: "1px solid rgba(205,203,202,0.14)", background: "rgba(8,8,8,0.88)" }}>
         <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "14px 24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <Link href="/" className="flex items-center gap-3">
-            <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700 }}>P</div>
-            <span className="font-bold text-lg">ProofPass</span>
+            <ProofPassLogo size={36} className="shrink-0" />
+            <span className="font-display font-semibold uppercase tracking-[0.14em] text-base text-white">ProofPass</span>
           </Link>
-          <Link href="/events" className="btn-secondary" style={{ padding: "8px 16px", fontSize: "0.85rem" }}>Browse Events</Link>
+          <Link href="/events" className="btn-secondary font-mono" style={{ padding: "8px 16px", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.12em" }}>Browse Events</Link>
         </div>
       </nav>
 
@@ -59,10 +60,10 @@ export default async function ReceiptPage({
         </div>
 
         <div className="glass-card" style={{ padding: "0", overflow: "hidden" }}>
-          <div style={{ padding: "24px 28px", background: "linear-gradient(135deg, rgba(79,70,229,0.12), rgba(99,102,241,0.06))", borderBottom: "1px solid rgba(99,102,241,0.12)" }}>
+          <div style={{ padding: "24px 28px", background: "linear-gradient(135deg, rgba(212,21,20,0.12), rgba(212,21,20,0.06))", borderBottom: "1px solid rgba(212,21,20,0.12)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div className="flex items-center gap-3">
-                <div style={{ width: "32px", height: "32px", borderRadius: "8px", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700, fontSize: "0.8rem" }}>P</div>
+                <ProofPassLogo size={32} className="shrink-0" />
                 <span className="font-bold">ProofPass</span>
               </div>
               <span style={{ fontSize: "0.8rem", color: "var(--muted-foreground)" }}>Registration Receipt</span>
@@ -70,7 +71,7 @@ export default async function ReceiptPage({
           </div>
 
           <div style={{ padding: "28px" }}>
-            <div style={{ textAlign: "center", marginBottom: "24px", padding: "16px", borderRadius: "10px", background: "rgba(79,70,229,0.05)", border: "1px solid rgba(79,70,229,0.1)" }}>
+            <div style={{ textAlign: "center", marginBottom: "24px", padding: "16px", borderRadius: "10px", background: "rgba(212,21,20,0.05)", border: "1px solid rgba(212,21,20,0.1)" }}>
               <p style={{ fontSize: "0.75rem", color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "4px" }}>Receipt Number</p>
               <p style={{ fontSize: "1.2rem", fontWeight: 700, fontFamily: "var(--font-ibm-plex-mono), monospace", color: "var(--primary-soft)" }}>{typedRegistration.receipt_number || "Pending"}</p>
             </div>

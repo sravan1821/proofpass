@@ -58,7 +58,7 @@ export default async function PublicCertificatePage({
   });
 
   return (
-    <main style={{ minHeight: "100vh", padding: "24px", background: "radial-gradient(circle at 50% 30%, rgba(79,70,229,0.12), transparent 40%), linear-gradient(180deg, #060816 0%, #070b17 42%, #091121 100%)" }}>
+    <main style={{ minHeight: "100vh", padding: "24px", background: "radial-gradient(circle at 50% 30%, rgba(212,21,20,0.12), transparent 40%), linear-gradient(180deg, #080808 0%, #0a0a0a 42%, #080808 100%)" }}>
       <style
         dangerouslySetInnerHTML={{
           __html: `

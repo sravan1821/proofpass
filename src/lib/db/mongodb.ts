@@ -21,16 +21,20 @@ export async function getMongoDb(): Promise<Db | null> {
   const uri = process.env.MONGODB_URI?.trim();
   if (!uri) return null;
 
-  const clientPromise =
-    global.__proofpassMongoClientPromise ??
-    new MongoClient(uri, {
-      ignoreUndefined: true,
-      serverSelectionTimeoutMS: 5000,
-      connectTimeoutMS: 5000,
-    }).connect();
+  try {
+    if (!global.__proofpassMongoClientPromise) {
+      const client = new MongoClient(uri, {
+        ignoreUndefined: true,
+        serverSelectionTimeoutMS: 30000,
+        connectTimeoutMS: 30000,
+      });
+      global.__proofpassMongoClientPromise = client.connect();
+    }
 
-  global.__proofpassMongoClientPromise = clientPromise;
-
-  const client = await clientPromise;
-  return client.db(getDatabaseName(uri));
+    const client = await global.__proofpassMongoClientPromise;
+    return client.db(getDatabaseName(uri));
+  } catch (err) {
+    global.__proofpassMongoClientPromise = undefined;
+    throw err;
+  }
 }

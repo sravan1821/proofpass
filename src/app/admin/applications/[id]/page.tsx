@@ -22,10 +22,10 @@ export default async function ApplicationDetailPage({
   if (!application) notFound();
 
   return (
-    <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 30% 10%, rgba(220,38,38,0.08), transparent 40%), linear-gradient(180deg, #0a0606 0%, #0d0808 42%, #110a0a 100%)" }}>
-      <header style={{ display: "flex", alignItems: "center", gap: "12px", padding: "16px 32px", borderBottom: "1px solid rgba(220,38,38,0.12)" }}>
+    <div style={{ minHeight: "100vh", background: "radial-gradient(circle at 30% 10%, rgba(212,21,20,0.14), transparent 44%), linear-gradient(180deg, #080808 0%, #0a0a0a 42%, #080808 100%)" }}>
+      <header style={{ display: "flex", alignItems: "center", gap: "12px", padding: "16px 32px", borderBottom: "1px solid rgba(205,203,202,0.12)" }}>
         <Link href="/admin" className="flex items-center gap-3">
-          <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "#dc2626", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700 }}>A</div>
+          <div style={{ width: "36px", height: "36px", borderRadius: "999px", background: "#d41514", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 700, boxShadow: "0 0 18px rgba(212,21,20,0.4)" }}>A</div>
         </Link>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
         <Link href="/admin/applications" style={{ color: "var(--muted-foreground)" }}>Applications</Link>
