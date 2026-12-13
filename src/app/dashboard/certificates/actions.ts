@@ -650,23 +650,48 @@ export async function issueCertificatesAction(eventId: string, templateId: strin
   if (error) return { error: error.message };
 
   const organizerSmtp = await getOrganizerSmtpSettings(user.id);
-  if (sendEmail && organizerSmtp) {
+  let emailSentCount = 0;
+  let emailFailedCount = 0;
+  let emailError = "";
+
+  if (sendEmail && !organizerSmtp) {
+    emailFailedCount = certificatesToInsert.length;
+    emailError = "SMTP is disabled or incomplete in Settings.";
+  } else if (sendEmail && organizerSmtp) {
     const aiCache = organizerSmtp.autoAiEmails ? new Map<string, { subject: string; body: string }>() : undefined;
     for (const certificate of certificatesToInsert) {
-      await sendCertificateDeliveryEmail({
-        organizerId: user.id,
-        certificate: certificate as CertificateEmailRow,
-        eventName: String(event.name || "your event"),
-        event,
-        autoAiEmails: organizerSmtp.autoAiEmails,
-        aiCache,
-      }).catch(() => null);
+      try {
+        const res = await sendCertificateDeliveryEmail({
+          organizerId: user.id,
+          certificate: certificate as CertificateEmailRow,
+          eventName: String(event.name || "your event"),
+          event,
+          autoAiEmails: organizerSmtp.autoAiEmails,
+          aiCache,
+        });
+        if (res.sent) {
+          emailSentCount += 1;
+        } else {
+          emailFailedCount += 1;
+          if (!emailError && res.reason) emailError = String(res.reason);
+        }
+      } catch (mailErr) {
+        emailFailedCount += 1;
+        emailError = mailErr instanceof Error ? mailErr.message : "Failed to send certificate email.";
+        console.error("[issueCertificatesAction Mail Error]", mailErr);
+      }
     }
   }
 
   revalidatePath("/dashboard/certificates");
   revalidatePath(`/dashboard/events/${eventId}`);
-  return { success: true, count: certificatesToInsert.length };
+  return {
+    success: true,
+    count: certificatesToInsert.length,
+    emailSentCount,
+    emailFailedCount,
+    emailError,
+  };
 }
 
 export async function issueCertificatesByCategoryAction(
@@ -909,23 +934,48 @@ export async function issueCertificatesByCategoryAction(
 
   // 8. Send emails
   const organizerSmtp = await getOrganizerSmtpSettings(user.id);
-  if (sendEmail && organizerSmtp) {
+  let emailSentCount = 0;
+  let emailFailedCount = 0;
+  let emailError = "";
+
+  if (sendEmail && !organizerSmtp) {
+    emailFailedCount = certificatesToInsert.length;
+    emailError = "SMTP is disabled or incomplete in Settings.";
+  } else if (sendEmail && organizerSmtp) {
     const aiCache = organizerSmtp.autoAiEmails ? new Map<string, { subject: string; body: string }>() : undefined;
     for (const certificate of certificatesToInsert) {
-      await sendCertificateDeliveryEmail({
-        organizerId: user.id,
-        certificate: certificate as CertificateEmailRow,
-        eventName: String(event.name || "your event"),
-        event,
-        autoAiEmails: organizerSmtp.autoAiEmails,
-        aiCache,
-      }).catch(() => null);
+      try {
+        const res = await sendCertificateDeliveryEmail({
+          organizerId: user.id,
+          certificate: certificate as CertificateEmailRow,
+          eventName: String(event.name || "your event"),
+          event,
+          autoAiEmails: organizerSmtp.autoAiEmails,
+          aiCache,
+        });
+        if (res.sent) {
+          emailSentCount += 1;
+        } else {
+          emailFailedCount += 1;
+          if (!emailError && res.reason) emailError = String(res.reason);
+        }
+      } catch (mailErr) {
+        emailFailedCount += 1;
+        emailError = mailErr instanceof Error ? mailErr.message : "Failed to send certificate email.";
+        console.error("[issueCertificatesByCategoryAction Mail Error]", mailErr);
+      }
     }
   }
 
   revalidatePath("/dashboard/certificates");
   revalidatePath(`/dashboard/events/${eventId}`);
-  return { success: true, count: certificatesToInsert.length };
+  return {
+    success: true,
+    count: certificatesToInsert.length,
+    emailSentCount,
+    emailFailedCount,
+    emailError,
+  };
 }
 
 export async function revokeCertificateAction(certificateId: string, reason: string) {

@@ -42,7 +42,7 @@ export async function registerForEventAction(formData: FormData) {
   // Check event exists and is approved
   const { data: event } = await supabase
     .from("events")
-    .select("id, admin_approval, registration_deadline, slug, name, start_date, event_time, venue_details, organizer_id")
+    .select("id, admin_approval, registration_deadline, slug, name, start_date, event_time, venue_details, organizer_id, registration_fee")
     .eq("id", eventId)
     .single();
 
@@ -119,15 +119,25 @@ export async function registerForEventAction(formData: FormData) {
       formattedDate ? `Date: ${formattedDate}` : "",
       eventTime ? `Time: ${eventTime}` : "",
       venueDetails ? `Venue: ${venueDetails}` : "",
+      `Receipt ID: ${receipt_number}`,
+      Number(event.registration_fee || 0) > 0
+        ? `Fee: INR ${Number(event.registration_fee)} (Payment pending)`
+        : "Entry: Free",
     ].filter(Boolean);
 
+    const actionUrl =
+      Number(event.registration_fee || 0) > 0
+        ? `${getAppBaseUrl()}/events/${event.slug}/payment?rid=${data.id}`
+        : `${getAppBaseUrl()}/events/${event.slug}/receipt/${data.id}`;
+    const actionLabel = Number(event.registration_fee || 0) > 0 ? "Complete Payment" : "View Registration Pass";
+
     const textBody = aiBody
-      ? `${aiBody}\n\n${detailLines.length > 0 ? `${detailLines.join("\n")}\n\n` : ""}View event details: ${eventUrl}`
-      : `Hi ${fullName}, your registration for ${eventName} is confirmed.${detailLines.length > 0 ? `\n\n${detailLines.join("\n")}` : ""}\n\nView event details here: ${eventUrl}`;
+      ? `${aiBody}\n\n${detailLines.join("\n")}\n\n${actionLabel}: ${actionUrl}\nEvent page: ${eventUrl}`
+      : `Hi ${fullName}, your registration for ${eventName} is confirmed.\n\n${detailLines.join("\n")}\n\n${actionLabel}: ${actionUrl}\nEvent page: ${eventUrl}`;
 
     const introHtml = aiBody
       ? `<p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#CDCBCA;">${escapeHtml(aiBody).replace(/\n/g, "<br/>")}</p>`
-      : `<p style="margin:0 0 12px;font-size:15px;line-height:1.7;color:#CDCBCA;">Hi ${escapeHtml(fullName)},</p><p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#CDCBCA;">Your registration for <strong style="color:#FFFFFF;">${escapeHtml(eventName)}</strong> has been confirmed.</p>`;
+      : `<p style="margin:0 0 12px;font-size:15px;line-height:1.7;color:#CDCBCA;">Hi ${escapeHtml(fullName)},</p><p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#CDCBCA;">Your registration for <strong style="color:#FFFFFF;">${escapeHtml(eventName)}</strong> has been received.</p>`;
 
     await sendOrganizerEmail({
       organizerId: String(event.organizer_id),
@@ -142,13 +152,9 @@ export async function registerForEventAction(formData: FormData) {
             </div>
             <h2 style="margin:0 0 18px;font-size:22px;line-height:1.25;color:#FFFFFF;">${escapeHtml(eventName)}</h2>
             ${introHtml}
-            ${
-              detailLines.length > 0
-                ? `<div style="margin:0 0 22px;padding:14px 16px;border-radius:12px;background:#161616;border:1px solid rgba(205,203,202,0.12);font-size:13px;line-height:1.8;color:#CDCBCA;">${detailLines.map((line) => escapeHtml(line)).join("<br/>")}</div>`
-                : ""
-            }
-            <a href="${eventUrl}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#D41514;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:700;">
-              Open Event Page
+            <div style="margin:0 0 22px;padding:14px 16px;border-radius:12px;background:#161616;border:1px solid rgba(205,203,202,0.12);font-size:13px;line-height:1.8;color:#CDCBCA;">${detailLines.map((line) => escapeHtml(line)).join("<br/>")}</div>
+            <a href="${actionUrl}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#D41514;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:700;">
+              ${actionLabel}
             </a>
             <div style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(205,203,202,0.12);font-size:12px;color:rgba(205,203,202,0.68);">
               Sent via ProofPass · <strong style="color:#FFFFFF;">${escapeHtml(organizerSmtp.fromName || "ProofPass")}</strong>
@@ -156,7 +162,10 @@ export async function registerForEventAction(formData: FormData) {
           </div>
         </div>
       `,
-    }).catch(() => null);
+    }).catch((mailErr) => {
+      console.error("[registerForEventAction Mail Error]", mailErr);
+      return null;
+    });
   }
 
   revalidatePath(`/events/${event.slug}`);
@@ -176,12 +185,74 @@ export async function confirmPaymentAction(registrationId: string) {
       payment_ref: paymentRef,
     })
     .eq("id", registrationId)
-    .select("*, events(slug)")
+    .select("*, events(slug, name, organizer_id, start_date, event_time, venue_details, registration_fee)")
     .single();
 
   if (error) return { error: error.message };
 
-  const slug = (data.events as Record<string, unknown>)?.slug as string;
+  const eventRow = (data.events as Record<string, unknown> | undefined) || {};
+  const slug = String(eventRow.slug || "");
+  const organizerId = String(eventRow.organizer_id || "");
+  const recipientEmail = String(data.email || "").trim();
+
+  if (organizerId && recipientEmail) {
+    const organizerSmtp = await getOrganizerSmtpSettings(organizerId);
+    if (organizerSmtp?.sendRegistrationEmails) {
+      const eventName = String(eventRow.name || "ProofPass Event");
+      const receiptUrl = `${getAppBaseUrl()}/events/${slug}/receipt/${data.id}`;
+      const fullName = String(data.full_name || "Participant");
+      const amount = Number(eventRow.registration_fee || 0);
+
+      let subject = `Payment confirmed & pass ready — ${eventName}`;
+      let bodyText = `Hi ${fullName}, your payment (${paymentRef}) for ${eventName} has been confirmed. Access your official registration receipt and check-in pass here: ${receiptUrl}`;
+
+      if (organizerSmtp.autoAiEmails) {
+        const aiCopy = await generateEmailWithAI({
+          purpose: "registration_confirmation",
+          eventName,
+          eventDate: eventRow.start_date ? new Date(String(eventRow.start_date)).toLocaleDateString() : null,
+          eventTime: eventRow.event_time ? String(eventRow.event_time) : null,
+          venue: eventRow.venue_details ? String(eventRow.venue_details) : null,
+          organizationName: organizerSmtp.fromName || "ProofPass Organizer",
+          recipientName: fullName,
+          customPrompt: `Confirm payment receipt (${paymentRef}, INR ${amount}) and highlight that their official check-in pass is now active.`,
+        }).catch(() => null);
+        if (aiCopy) {
+          subject = aiCopy.subject;
+          bodyText = aiCopy.body;
+        }
+      }
+
+      await sendOrganizerEmail({
+        organizerId,
+        to: recipientEmail,
+        subject,
+        text: `${bodyText}\n\nPayment Reference: ${paymentRef}\nReceipt Number: ${data.receipt_number || "—"}\nView Pass: ${receiptUrl}`,
+        html: `
+          <div style="margin:0;padding:24px;background:#080808;color:#CDCBCA;font-family:Inter,Segoe UI,Arial,sans-serif;">
+            <div style="max-width:600px;margin:0 auto;background:#101010;border:1px solid rgba(205,203,202,0.16);border-top:4px solid #D41514;border-radius:16px;padding:28px;">
+              <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#10b981;font-weight:700;margin-bottom:8px;">
+                Payment Confirmed · Pass Active
+              </div>
+              <h2 style="margin:0 0 18px;font-size:22px;line-height:1.25;color:#FFFFFF;">${escapeHtml(eventName)}</h2>
+              <p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#CDCBCA;">${escapeHtml(bodyText).replace(/\n/g, "<br/>")}</p>
+              <div style="margin:0 0 22px;padding:14px 16px;border-radius:12px;background:#161616;border:1px solid rgba(205,203,202,0.12);font-size:13px;line-height:1.8;color:#CDCBCA;">
+                Payment Reference: <strong style="color:#FFFFFF;">${escapeHtml(paymentRef)}</strong><br/>
+                Receipt Number: <strong style="color:#FFFFFF;">${escapeHtml(String(data.receipt_number || "—"))}</strong><br/>
+                Amount Paid: <strong style="color:#FFFFFF;">INR ${amount}</strong>
+              </div>
+              <a href="${receiptUrl}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#D41514;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:700;">
+                Open Entry Pass & Receipt
+              </a>
+            </div>
+          </div>
+        `,
+      }).catch((mailErr) => {
+        console.error("[confirmPaymentAction Mail Error]", mailErr);
+        return null;
+      });
+    }
+  }
 
   return { success: true, registrationId: data.id, slug };
 }

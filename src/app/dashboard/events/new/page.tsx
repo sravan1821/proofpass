@@ -34,7 +34,6 @@ export default function NewEventPage() {
   return (
     <div style={{ maxWidth: "1180px" }}>
       <div style={{ marginBottom: "28px" }}>
-        <span className="badge badge-info" style={{ marginBottom: "14px" }}>Luma-inspired setup</span>
         <h1 className="text-3xl font-bold" style={{ marginBottom: "10px", maxWidth: "760px", lineHeight: 1.02 }}>
           Create an event page that sells the experience before the first registration lands.
         </h1>

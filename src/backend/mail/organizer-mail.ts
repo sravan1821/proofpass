@@ -82,13 +82,20 @@ export function getPlatformSmtpSummary() {
 export async function getOrganizerSmtpSettings(organizerId: string): Promise<OrganizerSmtpSettings | null> {
   const envFallback = getEnvGoogleFallback();
   const supabase = await createMongoServerClient();
-  const { data: profile } = supabase
-    ? await supabase.from("profiles").select("*").eq("id", organizerId).single()
-    : { data: null };
+  let profile: Record<string, unknown> | null = null;
+  if (supabase && organizerId) {
+    const byId = await supabase.from("profiles").select("*").eq("id", organizerId).single();
+    if (byId.data) {
+      profile = byId.data as Record<string, unknown>;
+    } else {
+      const byAuthId = await supabase.from("profiles").select("*").eq("auth_user_id", organizerId).single();
+      profile = (byAuthId.data as Record<string, unknown> | null) ?? null;
+    }
+  }
 
   const explicitlyDisabled =
     profile?.smtp_enabled === false &&
-    Boolean(profile?.smtp_host || profile?.smtp_username);
+    profile?.smtp_manually_disabled === true;
 
   if (explicitlyDisabled) {
     return null;
@@ -178,17 +185,66 @@ export async function sendOrganizerEmail(params: {
   }
 
   const transport = createTransport(settings);
-  await transport.sendMail({
-    from: `"${settings.fromName}" <${settings.fromEmail}>`,
-    to: params.to,
-    replyTo: settings.replyTo || settings.fromEmail,
-    subject: params.subject,
-    html: params.html,
-    text: params.text,
-    attachments: params.attachments,
-  });
+  try {
+    await transport.sendMail({
+      from: `"${settings.fromName}" <${settings.fromEmail}>`,
+      to: params.to,
+      replyTo: settings.replyTo || settings.fromEmail,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+      attachments: params.attachments,
+    });
+  } catch (error) {
+    console.error("[sendOrganizerEmail Error]", error);
+    throw error;
+  }
 
   return { success: true };
+}
+
+export async function sendPlatformEmail(params: {
+  to: string | string[];
+  subject: string;
+  html: string;
+  text?: string;
+}) {
+  const envFallback = getEnvGoogleFallback();
+  if (
+    !envFallback?.host ||
+    !envFallback.username ||
+    !envFallback.password ||
+    !envFallback.fromEmail
+  ) {
+    return { skipped: true, error: "Platform Google SMTP is not configured." };
+  }
+
+  const transport = createTransport({
+    enabled: true,
+    provider: envFallback.provider || "google",
+    host: envFallback.host,
+    port: envFallback.port || 465,
+    secure: envFallback.secure ?? true,
+    username: envFallback.username,
+    password: envFallback.password,
+    fromName: envFallback.fromName || "ProofPass",
+    fromEmail: envFallback.fromEmail,
+  });
+
+  try {
+    await transport.sendMail({
+      from: `"${envFallback.fromName || "ProofPass"}" <${envFallback.fromEmail}>`,
+      to: params.to,
+      replyTo: envFallback.fromEmail,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("[sendPlatformEmail Error]", error);
+    return { error: error instanceof Error ? error.message : "Failed to send platform email." };
+  }
 }
 
 export function getAppBaseUrl() {

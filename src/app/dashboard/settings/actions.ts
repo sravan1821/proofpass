@@ -30,6 +30,7 @@ export async function saveOrganizerSmtpSettingsAction(formData: FormData) {
 
   const payload = {
     smtp_enabled: enabled,
+    smtp_manually_disabled: !enabled,
     smtp_provider: provider,
     smtp_host: host,
     smtp_port: port,

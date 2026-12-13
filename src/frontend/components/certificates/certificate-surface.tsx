@@ -34,6 +34,15 @@ function resolveTextRatio(placement: CertificateTemplatePlacement, rawValue: str
   return Math.max(baseRatio * 0.68, baseRatio / overflow);
 }
 
+function isLightHexColor(color?: string) {
+  if (!color || !color.startsWith("#") || color.length !== 7) return false;
+  const r = Number.parseInt(color.slice(1, 3), 16);
+  const g = Number.parseInt(color.slice(3, 5), 16);
+  const b = Number.parseInt(color.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.65;
+}
+
 function buildTextStyle(
   placement: CertificateTemplatePlacement,
   rawValue: string | undefined,
@@ -42,6 +51,7 @@ function buildTextStyle(
   const align = (placement.align ?? "left") as CertificateTextAlign;
   const fontRatio = resolveTextRatio(placement, rawValue, compact);
   const height = placementHeight(placement);
+  const lightText = isLightHexColor(placement.color);
 
   return {
     position: "absolute",
@@ -56,7 +66,7 @@ function buildTextStyle(
     lineHeight: 1.18,
     whiteSpace: "pre-wrap",
     wordBreak: "break-word",
-    textShadow: "0 1px 2px rgba(255, 255, 255, 0.28)",
+    textShadow: lightText ? "0 1px 4px rgba(0, 0, 0, 0.55)" : "0 1px 2px rgba(255, 255, 255, 0.28)",
     display: "flex",
     alignItems: "center",
     justifyContent: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start",
@@ -212,7 +222,7 @@ function CustomTemplateSurface({
             borderRadius: compact ? "12px" : "14px",
             background: "rgba(6, 12, 24, 0.72)",
             border: "1px solid rgba(255, 255, 255, 0.08)",
-            color: "#eff5ff",
+            color: "#f4f2ef",
             padding: compact ? "6px 10px" : "10px 14px",
             backdropFilter: "blur(8px)",
             WebkitBackdropFilter: "blur(8px)",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Mail, Send, ShieldCheck, Sparkles } from "lucide-react";
 import { saveOrganizerSmtpSettingsAction, testOrganizerSmtpSettingsAction } from "./actions";
 
@@ -22,6 +22,7 @@ function detectInitialProvider(profile: Record<string, unknown> | null): SmtpPro
 }
 
 export function SettingsClient({ profile }: { profile: Record<string, unknown> | null }) {
+  const formRef = useRef<HTMLFormElement | null>(null);
   const initialProvider = detectInitialProvider(profile);
   const [provider, setProvider] = useState<SmtpProvider>(initialProvider);
   const [enabled, setEnabled] = useState<boolean>(Boolean(profile?.smtp_enabled));
@@ -93,6 +94,14 @@ export function SettingsClient({ profile }: { profile: Record<string, unknown> |
   async function handleTest(sendTestEmail = false) {
     setTestingMode(sendTestEmail ? "email" : "verify");
     setMessage("");
+    if (formRef.current) {
+      const saveResult = await saveOrganizerSmtpSettingsAction(new FormData(formRef.current));
+      if (saveResult?.error) {
+        setTestingMode(null);
+        setMessage(saveResult.error);
+        return;
+      }
+    }
     const result = await testOrganizerSmtpSettingsAction(sendTestEmail);
     setTestingMode(null);
     if (result?.error) {
@@ -144,7 +153,7 @@ export function SettingsClient({ profile }: { profile: Record<string, unknown> |
           Connect Google / Gmail SMTP or your custom mailbox so registration confirmations, certificate deliveries, and Google AI-generated event updates go out seamlessly from your organization.
         </p>
 
-        <form onSubmit={handleSave}>
+        <form ref={formRef} onSubmit={handleSave}>
           <input type="hidden" name="smtpProvider" value={provider} />
 
           <div style={{ marginBottom: "18px" }}>

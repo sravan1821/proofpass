@@ -219,7 +219,11 @@ async function readImageAspectRatio(dataUrl: string) {
 }
 
 function isErrorMessage(message: string) {
-  return /error|not found|no |required|already/i.test(message);
+  return /error|not found|no |required|already|failed/i.test(message);
+}
+
+function pickTemplateId(templates: CertificateTemplate[], preferredId: string) {
+  return templates.find((template) => template.id === preferredId)?.id ?? templates[0]?.id ?? "";
 }
 
 function shouldShowPlacedFields(template?: CertificateTemplate | null) {
@@ -276,13 +280,15 @@ export function CertificatesClient({
   const certificates = realCertificates;
   const registrations = realRegistrations;
 
+  const defaultAutoEmail = Boolean(smtpProfile?.smtp_send_certificate_emails ?? smtpProfile?.smtp_enabled ?? true);
+
   const [certTab, setCertTab] = useState<CertTab>("events");
   const [selectedEventId, setSelectedEventId] = useState(String(events[0]?.id ?? ""));
-  const [selectedTemplateId, setSelectedTemplateId] = useState(templates[0]?.id ?? "");
+  const [selectedTemplateId, setSelectedTemplateId] = useState(() => pickTemplateId(templates, "participant-obsidian-crimson"));
   const [previewTemplateId, setPreviewTemplateId] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorState, setEditorState] = useState<EditorState>(createDefaultEditorState());
-  const [sendEmail, setSendEmail] = useState(() => readSendEmailPreference(BULK_SEND_EMAIL_PREFERENCE_KEY, false));
+  const [sendEmail, setSendEmail] = useState(() => readSendEmailPreference(BULK_SEND_EMAIL_PREFERENCE_KEY, defaultAutoEmail));
   const [loading, setLoading] = useState(false);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [msg, setMsg] = useState("");
@@ -292,10 +298,10 @@ export function CertificatesClient({
   // Events tab: role assignment & per-category template selection
   const [winnerId, setWinnerId] = useState<string | null>(null);
   const [runnerId, setRunnerId] = useState<string | null>(null);
-  const [winnerTemplateId, setWinnerTemplateId] = useState(templates[0]?.id ?? "");
-  const [runnerTemplateId, setRunnerTemplateId] = useState(templates[0]?.id ?? "");
-  const [participantTemplateId, setParticipantTemplateId] = useState(templates[0]?.id ?? "");
-  const [sendEmailEvents, setSendEmailEvents] = useState(() => readSendEmailPreference(ROLE_SEND_EMAIL_PREFERENCE_KEY, false));
+  const [winnerTemplateId, setWinnerTemplateId] = useState(() => pickTemplateId(templates, "winner-sovereign-gold"));
+  const [runnerTemplateId, setRunnerTemplateId] = useState(() => pickTemplateId(templates, "runner-platinum-crest"));
+  const [participantTemplateId, setParticipantTemplateId] = useState(() => pickTemplateId(templates, "participant-obsidian-crimson"));
+  const [sendEmailEvents, setSendEmailEvents] = useState(() => readSendEmailPreference(ROLE_SEND_EMAIL_PREFERENCE_KEY, defaultAutoEmail));
   const [issuingCerts, setIssuingCerts] = useState(false);
   const [showTemplatePanel, setShowTemplatePanel] = useState(false);
   const [checkingIn, setCheckingIn] = useState<string | null>(null);
@@ -510,7 +516,16 @@ export function CertificatesClient({
     if (result?.error) {
       setMsg(result.error);
     } else {
-      setMsg(forceRegenerate ? `Successfully regenerated ${result.count} certificate(s) in bulk.` : `Successfully generated ${result.count} certificate(s) in bulk.`);
+      const mailNote = result.emailSentCount
+        ? ` · ${result.emailSentCount} email(s) sent${result.emailFailedCount ? `, ${result.emailFailedCount} failed` : ""}`
+        : result.emailFailedCount
+          ? ` · Email failed: ${result.emailError || "check SMTP settings"}`
+          : "";
+      setMsg(
+        (forceRegenerate
+          ? `Successfully regenerated ${result.count} certificate(s) in bulk`
+          : `Successfully generated ${result.count} certificate(s) in bulk`) + `${mailNote}.`,
+      );
       router.refresh();
     }
 
@@ -553,7 +568,12 @@ export function CertificatesClient({
       if (result?.error) {
         setMsg(result.error);
       } else {
-        setMsg(`Successfully issued ${result.count} certificate(s) with role-based templates!`);
+        const mailNote = result.emailSentCount
+          ? ` · ${result.emailSentCount} email(s) sent${result.emailFailedCount ? `, ${result.emailFailedCount} failed` : ""}`
+          : result.emailFailedCount
+            ? ` · Email failed: ${result.emailError || "check SMTP settings"}`
+            : "";
+        setMsg(`Successfully issued ${result.count} certificate(s) with unique category designs${mailNote}!`);
         setOverviewEventId(null);
         setShowTemplatePanel(false);
         router.refresh();
@@ -621,7 +641,12 @@ export function CertificatesClient({
     if (regenerateResult?.error) {
       setMsg(regenerateResult.error);
     } else {
-      setMsg(`Successfully regenerated ${regenerateResult.count} certificate(s) with role-based templates!`);
+      const mailNote = regenerateResult.emailSentCount
+        ? ` · ${regenerateResult.emailSentCount} email(s) sent${regenerateResult.emailFailedCount ? `, ${regenerateResult.emailFailedCount} failed` : ""}`
+        : regenerateResult.emailFailedCount
+          ? ` · Email failed: ${regenerateResult.emailError || "check SMTP settings"}`
+          : "";
+      setMsg(`Successfully regenerated ${regenerateResult.count} certificate(s) with unique category designs${mailNote}!`);
       setOverviewEventId(null);
       setShowTemplatePanel(false);
       router.refresh();
